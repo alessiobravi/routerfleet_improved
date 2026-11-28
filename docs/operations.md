@@ -194,6 +194,11 @@ they are about: "certificate" finds HTTPS), and opens each where it is shown.
 ↑ and ↓ move, Enter opens, Esc closes. It shows only what you may open: commands
 from level 20, users and System settings for administrators.
 
+**On the device list**, the keyboard moves through the devices: ↑ and ↓ (the
+inspector follows when the keys rest), **Enter** opens the device, **/** jumps
+to the list's own search (Ctrl+K still opens the search for everything) - Enter
+there opens the highlighted device, or the first match - and **Esc** leaves it.
+
 ### Lists and objects
 
 Every collection of objects opens the same way: the list on the left, the

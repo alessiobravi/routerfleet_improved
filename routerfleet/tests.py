@@ -879,3 +879,24 @@ class EveryPageNeedsSignInTests(TestCase):
                     continue
                 answered.append(f'{method.upper()} {url} -> {response.status_code} {location}')
         self.assertEqual(answered, [])
+
+
+class DialogClassesTests(SimpleTestCase):
+    """A dialog's classes are its own: the global search was once styled with
+    the class of the lists' search boxes, and the rule that hides a closed
+    dialog hid the Devices and Backup searches."""
+
+    def test_no_dialog_shares_a_class_with_another_element(self):
+        import re
+        tags = {}   # class -> set of tag names it is used on
+        for path in (ROOT_DIR / 'templates').rglob('*.html'):
+            for tag, classes in re.findall(r'<([a-z0-9]+)\b[^>]*?\bclass="([^"{]*)"', path.read_text()):
+                for name in classes.split():
+                    tags.setdefault(name, set()).add(tag)
+        shared = {name: sorted(used) for name, used in tags.items() if 'dialog' in used and len(used) > 1}
+        self.assertEqual(shared, {})
+
+    def test_the_list_searches_are_not_styled_as_the_dialog(self):
+        css = (ROOT_DIR / 'static_files/routerfleet/app.css').read_text()
+        self.assertNotIn('.rf-search:not([open])', css)
+        self.assertIn('.rf-gsearch:not([open])', css)

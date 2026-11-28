@@ -38,7 +38,7 @@
             </ul>
             <ul class="navbar-nav ms-auto">
                 <li class="nav-item">
-                    <a href="#" class="nav-link" id="rf-search-open" title="Search everything (Ctrl+K or /)" aria-label="Search everything" aria-haspopup="dialog">
+                    <a href="#" class="nav-link" id="rf-gsearch-open" title="Search everything (Ctrl+K or /)" aria-label="Search everything" aria-haspopup="dialog">
                         <i class="fas fa-magnifying-glass"></i>
                     </a>
                 </li>
@@ -246,13 +246,13 @@
 <script src="{% static 'routerfleet/theme.js' %}"></script>
 <script src="{% static 'routerfleet/confirm.js' %}"></script>
 {% if request.user.is_authenticated %}
-<dialog class="rf-search" id="rf-search" aria-label="Search everything">
-    <div class="rf-search-box"><i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-        <input type="search" id="rf-search-input" placeholder="Search devices, groups, commands, keys, users, pages" autocomplete="off"
-               aria-label="Search" aria-controls="rf-search-results" role="combobox" aria-expanded="false">
+<dialog class="rf-gsearch" id="rf-gsearch" aria-label="Search everything">
+    <div class="rf-gsearch-box"><i class="fas fa-magnifying-glass" aria-hidden="true"></i>
+        <input type="search" id="rf-gsearch-input" placeholder="Search devices, groups, commands, keys, users, pages" autocomplete="off"
+               aria-label="Search" aria-controls="rf-gsearch-results" role="combobox" aria-expanded="false">
         <kbd>Esc</kbd></div>
-    <div class="rf-search-results" id="rf-search-results" role="listbox"></div>
-    <div class="rf-search-foot"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd> anywhere</span></div>
+    <div class="rf-gsearch-results" id="rf-gsearch-results" role="listbox"></div>
+    <div class="rf-gsearch-foot"><span><kbd>&uarr;</kbd><kbd>&darr;</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd> anywhere</span></div>
 </dialog>
 <script src="{% static 'routerfleet/search.js' %}"></script>
 {% endif %}

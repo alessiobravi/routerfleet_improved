@@ -72,9 +72,11 @@
 
   /* --- The inspector ------------------------------------------------------ */
   function wide() { return window.matchMedia('(min-width: 992px)').matches; }
+  var asked = 0;   // the newest request wins: a slower, older answer is dropped
   function inspect(uuid, item) {
     var holder = byId('rf-inspector');
     if (!holder) { return; }
+    var mine = ++asked;
     holder.classList.add('rf-loading');
     fetch('/router/inspect/?uuid=' + encodeURIComponent(uuid), {credentials: 'same-origin'})
       .then(function (response) {
@@ -83,6 +85,7 @@
         return response.text();
       })
       .then(function (html) {
+        if (mine !== asked) { return; }
         var fresh = new DOMParser().parseFromString(html, 'text/html').querySelector('.rf-insp');
         if (!fresh) { throw new Error('empty'); }
         holder.replaceChildren(document.importNode(fresh, true));
@@ -92,8 +95,8 @@
         url.searchParams.set('device', uuid);
         window.history.replaceState(null, '', url.pathname + url.search);
       })
-      .catch(function () { if (!window.rfLeaving) { window.location.href = '/router/details/?uuid=' + encodeURIComponent(uuid); } })
-      .then(function () { holder.classList.remove('rf-loading'); });
+      .catch(function () { if (!window.rfLeaving && mine === asked) { window.location.href = '/router/details/?uuid=' + encodeURIComponent(uuid); } })
+      .then(function () { if (mine === asked) { holder.classList.remove('rf-loading'); } });
   }
   function setupInspector() {
     document.addEventListener('click', function (event) {
@@ -102,18 +105,37 @@
       event.preventDefault();
       inspect(link.dataset.inspect, link.closest('.rf-li'));
     });
-    // Up and down move through the list shown
+    // The keyboard: up and down move through the list shown (the inspector
+    // follows once the keys rest), Enter opens the device, Esc leaves the search
+    var settle = null;
     document.addEventListener('keydown', function (event) {
-      if (!wide() || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) { return; }
-      if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && document.activeElement.id !== 'device-search') { return; }
+      if (event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) { return; }
+      var active = document.activeElement;
+      var inSearch = active && active.id === 'device-search';
+      if (/INPUT|TEXTAREA|SELECT/.test(active.tagName) && !inSearch) { return; }
       var list = shown();
-      if (!list.length) { return; }
       var index = list.findIndex(function (item) { return item.classList.contains('on'); });
+      if (event.key === 'Escape' && inSearch) {
+        active.blur();
+        return;
+      }
+      if (event.key === 'Enter') {
+        var target = list[index] || (inSearch ? list[0] : null);
+        var link = target && target.querySelector('.rf-li-main');
+        if (link && (index > -1 || inSearch)) {
+          event.preventDefault();
+          window.location.assign(link.href);
+        }
+        return;
+      }
+      if (!wide() || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') || !list.length) { return; }
       var next = list[Math.max(0, Math.min(list.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)))];
       if (next && next !== list[index]) {
         event.preventDefault();
-        inspect(next.dataset.uuid, next);
+        items().forEach(function (other) { other.classList.toggle('on', other === next); });
         next.scrollIntoView({block: 'nearest'});
+        clearTimeout(settle);
+        settle = setTimeout(function () { inspect(next.dataset.uuid, next); }, 120);
       }
     });
   }

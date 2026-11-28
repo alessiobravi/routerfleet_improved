@@ -16,7 +16,7 @@
 
 {% block pane_list %}
             <div class="rf-search"><i class="fas fa-magnifying-glass" aria-hidden="true"></i>
-                <input type="search" id="device-search" placeholder="Search name, address, type, version, group" aria-label="Search the devices"
+                <input type="search" id="device-search" data-rf-slash placeholder="Search name, address, type, version, group" aria-label="Search the devices"
                        title="text finds it, !text leaves it out, ^pattern is a regular expression"></div>
             <div class="rf-filter-row">
                 <select class="form-select form-select-sm" id="device-group" aria-label="Group">
@@ -84,6 +84,7 @@
                 {% endfor %}
                 <div class="rf-empty d-none" id="device-none">No device matches.</div>
             </div>
+            <div class="rf-keys-hint" aria-hidden="true"><kbd>&uarr;</kbd><kbd>&darr;</kbd> move <kbd>Enter</kbd> open <kbd>/</kbd> search</div>
 {% endblock %}
 
 {% block pane_detail_class %}{% endblock %}

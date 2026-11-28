@@ -13,6 +13,23 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.49.4] - 2026-11-28
+
+### Fixed
+- **The search boxes of the Devices and Backup lists were hidden** (since
+  0.49.0): the search for everything was styled with the same class name as
+  the lists' search boxes, and its rule hiding a closed dialog hid them too.
+  The dialog has names of its own now, and a test keeps a dialog's classes off
+  every other element.
+
+### Changed
+- **The device list's keyboard**: Enter opens the highlighted device (in the
+  search, the highlighted one or the first match), Esc leaves the search, and
+  / jumps to the list's own search again - it opened the search for
+  everything since 0.49.0; Ctrl+K still does. Moving with ↑ and ↓ loads the
+  inspector when the keys rest, and a slower answer never replaces a newer
+  one. A line under the list names the keys.
+
 ## [0.49.3] - 2026-11-28
 
 Includes 0.49.2, which was not released on its own.

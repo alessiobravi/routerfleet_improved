@@ -50,5 +50,5 @@ class SearchTests(TestCase):
     def test_every_page_offers_it(self):
         self.client.force_login(make_user(10))
         page = self.client.get('/router/list/').content.decode()
-        self.assertIn('id="rf-search-open"', page)
+        self.assertIn('id="rf-gsearch-open"', page)
         self.assertIn('routerfleet/search.js', page)

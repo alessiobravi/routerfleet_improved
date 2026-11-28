@@ -3,16 +3,16 @@
    what it finds by kind; arrows move, Enter opens, Esc closes. */
 (function () {
   'use strict';
-  var dialog = document.getElementById('rf-search');
-  var input = document.getElementById('rf-search-input');
-  var list = document.getElementById('rf-search-results');
-  var opener = document.getElementById('rf-search-open');
+  var dialog = document.getElementById('rf-gsearch');
+  var input = document.getElementById('rf-gsearch-input');
+  var list = document.getElementById('rf-gsearch-results');
+  var opener = document.getElementById('rf-gsearch-open');
   if (!dialog || !input || !list) { return; }
   var timer = null;
   var asked = '';
   var active = -1;
 
-  function links() { return Array.prototype.slice.call(list.querySelectorAll('a.rf-search-item')); }
+  function links() { return Array.prototype.slice.call(list.querySelectorAll('a.rf-gsearch-item')); }
 
   function mark(index) {
     var items = links();
@@ -28,7 +28,7 @@
   function note(text) {
     list.textContent = '';
     var line = document.createElement('div');
-    line.className = 'rf-search-note';
+    line.className = 'rf-gsearch-note';
     line.textContent = text;
     list.appendChild(line);
     input.setAttribute('aria-expanded', 'false');
@@ -40,22 +40,22 @@
     if (!groups.length) { note('Nothing found.'); return; }
     groups.forEach(function (group) {
       var title = document.createElement('div');
-      title.className = 'rf-search-group';
+      title.className = 'rf-gsearch-group';
       title.textContent = group.title;
       list.appendChild(title);
       group.items.forEach(function (item) {
         var link = document.createElement('a');
-        link.className = 'rf-search-item';
+        link.className = 'rf-gsearch-item';
         link.href = item.href;
         link.setAttribute('role', 'option');
         var icon = document.createElement('i');
         icon.className = 'fas ' + item.icon;
         icon.setAttribute('aria-hidden', 'true');
         var label = document.createElement('span');
-        label.className = 'rf-search-label';
+        label.className = 'rf-gsearch-label';
         label.textContent = item.label;
         var sub = document.createElement('span');
-        sub.className = 'rf-search-sub';
+        sub.className = 'rf-gsearch-sub';
         sub.textContent = item.sub || '';
         link.appendChild(icon);
         link.appendChild(label);
@@ -100,6 +100,9 @@
       event.preventDefault();
       open();
     } else if (event.key === '/' && !typing && !dialog.open) {
+      // A page with a search of its own (data-rf-slash) keeps / for it
+      var local = document.querySelector('[data-rf-slash]');
+      if (local && local.getClientRects().length) { return; }
       event.preventDefault();
       open();
     }
