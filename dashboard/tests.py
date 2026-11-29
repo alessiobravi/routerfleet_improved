@@ -656,3 +656,33 @@ class ThisWeekTests(TestCase):
         self.assertEqual(section.count('class="rf-panel'), 3)
         self.assertIn('No configuration changed.', page)
         self.assertIn('No outage.', page)
+
+
+class ThisWeekWhenTests(TestCase):
+    """Configuration changed and Updated say when: the latest of the week."""
+
+    def test_in_a_weeks_words(self):
+        from dashboard.views import _when
+        now = timezone.make_aware(datetime.datetime(2026, 11, 26, 15, 0))     # a Thursday
+        self.assertEqual(_when(now.replace(hour=9, minute=5), now)['when'], 'today 09:05')
+        self.assertEqual(_when(now - timedelta(days=1), now)['when'], 'yesterday 15:00')
+        moment = now - timedelta(days=3)
+        self.assertEqual(_when(moment, now), {'when': 'Mon 15:00', 'when_full': '2026-11-23 15:00'})
+
+    def test_the_rows_carry_the_latest(self):
+        from dashboard.views import this_week
+        from firmware.models import FirmwareRollout, RolloutTarget
+        router = make_router(name='edge-w', address='192.0.2.9')
+        now = timezone.now()
+        for days in (3, 1):
+            backup = RouterBackup.objects.create(router=router, schedule_type='daily', success=True)
+            RouterBackup.objects.filter(pk=backup.pk).update(config_change_detected=True, created=now - timedelta(days=days))
+        rollout = FirmwareRollout.objects.create(source='online')
+        RolloutTarget.objects.create(rollout=rollout, router=router, state='done', to_version='7.25.2',
+                                     finished_at=now - timedelta(days=2))
+        week = {column['title']: column for column in this_week(now)}
+        self.assertTrue(week['Configuration changed']['rows'][0]['when'].startswith('yesterday'))
+        self.assertEqual(week['Updated']['rows'][0]['when_full'],
+                         timezone.localtime(now - timedelta(days=2)).strftime('%Y-%m-%d %H:%M'))
+        self.client.force_login(make_user(10))
+        self.assertContains(self.client.get('/status/'), 'class="rf-week-when"')

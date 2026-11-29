@@ -169,6 +169,8 @@ changed** (how many changes), **Updated** and **Outages** (how many, how long - 
 device down right now first, in red). An update says what was updated, with the
 mark the device list uses: **Firmware** (green, the OS) and **Bootloader**
 (purple), both when a rollout did both; the versions are on the device's page.
+Changes and updates say when the latest one of the week happened ("today
+14:05", "yesterday 09:12", "Tue 18:30"; the full date when pointed at).
 Each card shows its first 10 devices and counts the rest. Each name opens the
 device - an outage its availability page.
 

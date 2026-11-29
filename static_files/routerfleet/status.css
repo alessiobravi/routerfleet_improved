@@ -64,3 +64,6 @@ html.rf-dark .rf-status { --rf-navy: #8fb3e0; }
 .rf-week-bad { color: var(--rf-red, #d64545); font-weight: 600; }
 .rf-week-empty { color: var(--rf-muted); font-size: 14px; padding: 6px 0; }
 .rf-week-more { display: inline-block; font-size: 13px; margin-top: 6px; }
+.rf-week-top { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.rf-week-top .rf-week-name { flex: 1; min-width: 0; }
+.rf-week-when { flex: 0 0 auto; font-size: 12px; color: var(--rf-muted); white-space: nowrap; }

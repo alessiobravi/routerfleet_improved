@@ -238,6 +238,15 @@ def _duration(seconds):
     return f'{seconds // 86400} d {seconds % 86400 // 3600} h'
 
 
+def _when(moment, now):
+    """When, in a week's words: 'today 14:05', 'yesterday 09:12', 'Tue 18:30';
+    and the full date and time, for pointing at it."""
+    local, today = timezone.localtime(moment), timezone.localtime(now).date()
+    days = (today - local.date()).days
+    day = 'today' if days == 0 else 'yesterday' if days == 1 else local.strftime('%a')
+    return {'when': f"{day} {local.strftime('%H:%M')}", 'when_full': local.strftime('%Y-%m-%d %H:%M')}
+
+
 def this_week(now=None):
     """What happened in the last 7 days, per device: configuration changes,
     firmware updates, outages - what someone away for a while wants to know."""
@@ -251,7 +260,8 @@ def this_week(now=None):
                    .values('router__uuid', 'router__name').annotate(n=Count('id'), last=Max('created'))
                    .order_by('-last'))
     changes = [{'href': f"/router/details/?uuid={row['router__uuid']}", 'name': row['router__name'],
-                'lines': [{'text': f"{row['n']} change{'s' if row['n'] != 1 else ''}"}]} for row in changed]
+                'lines': [{'text': f"{row['n']} change{'s' if row['n'] != 1 else ''}"}], **_when(row['last'], now)}
+               for row in changed]
 
     # Per device, whether its firmware (the OS) and its bootloader were updated
     # this week - marked as the device list marks them; the versions are on
@@ -259,7 +269,9 @@ def this_week(now=None):
     per_device = {}
     for target in (RolloutTarget.objects.filter(state='done', finished_at__gte=since)
                    .select_related('router', 'rollout').order_by('-finished_at')):
-        entry = per_device.setdefault(target.router_id, {'router': target.router, 'os': None, 'boot': None})
+        # Newest first: the first one seen of a device is its latest update
+        entry = per_device.setdefault(target.router_id, {'router': target.router, 'os': None, 'boot': None,
+                                                         'last': target.finished_at})
         bootloader_only = target.rollout.source == 'bootloader'
         if not bootloader_only:
             entry['os'] = 'Firmware'
@@ -272,7 +284,7 @@ def this_week(now=None):
         if entry['boot']:
             lines.append({'text': entry['boot'], 'icon': 'rf-up-boot', 'title': 'Bootloader updated'})
         updates.append({'href': f"/router/details/?uuid={entry['router'].uuid}", 'name': entry['router'].name,
-                        'lines': lines or [{'text': 'Updated'}]})
+                        'lines': lines or [{'text': 'Updated'}], **_when(entry['last'], now)})
 
     downtime = {}
     for outage in (RouterDownTime.objects.filter(start_time__gte=since).select_related('router')

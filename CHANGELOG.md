@@ -13,6 +13,14 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.49.5] - 2026-11-29
+
+### Changed
+- **This week says when.** Configuration changed and Updated show when the
+  latest change or update of the week happened - "today 14:05", "yesterday
+  09:12", "Tue 18:30" - and the full date when pointed at. A name cut short
+  for room shows in full when pointed at.
+
 ## [0.49.4] - 2026-11-28
 
 ### Fixed

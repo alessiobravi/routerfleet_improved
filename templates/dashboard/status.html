@@ -66,7 +66,7 @@
                 <div class="rf-week-since">The last 7 days</div>
                 {% for row in column.rows %}
                 <a class="rf-week-row" href="{{ row.href }}">
-                    <span class="rf-week-name">{{ row.name }}</span>
+                    <span class="rf-week-top"><span class="rf-week-name" title="{{ row.name }}">{{ row.name }}</span>{% if row.when %}<span class="rf-week-when" title="{{ row.when_full }}">{{ row.when }}</span>{% endif %}</span>
                     {% for line in row.lines %}<span class="rf-week-line{% if line.bad %} rf-week-bad{% endif %}">{% if line.icon %}<i class="fas fa-arrow-alt-circle-up {{ line.icon }}" role="img" aria-label="{{ line.title }}" title="{{ line.title }}"></i>{% endif %}{{ line.text }}</span>{% endfor %}
                 </a>
                 {% empty %}
