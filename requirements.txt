@@ -4,7 +4,7 @@ cbor2==6.3.0
 certifi==2026.11.20
 cffi==2.1.1
 channels==4.3.2
-charset-normalizer==3.5.2
+charset-normalizer==3.5.3
 click==8.5.1
 crispy-bootstrap5==2026.9
 cryptography==50.0.2
@@ -27,6 +27,6 @@ scp==0.16.2
 segno==1.6.6
 sqlparse==0.6.1
 urllib3==2.8.0
-uvicorn==0.54.0
+uvicorn==0.55.0
 webauthn==3.0.1
 websockets==17.4

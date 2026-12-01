@@ -13,6 +13,23 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.49.6] - 2026-12-01
+
+### Security
+- **Every image rebuilt** on the newest base images and with every update
+  their distributions have published since the last release; the scan of each
+  image is in these notes. Checked: the base images (Python 3.14.10, Alpine
+  3.24, nginx 1.31.10, PostgreSQL 18.7 and 16, Go 1.27.4) and gosu 1.20 were
+  already the newest, and no Python dependency had a known vulnerability.
+- Dependencies updated: uvicorn 0.55.0 (HTTP and WebSocket edge cases fixed,
+  faster keep-alive), charset-normalizer 3.5.3 (detection fixes); coverage
+  7.18.0 for the tests.
+- The PostgreSQL 16 image (`routerfleet-postgres`, for compose files from
+  before 0.24 and the move to PostgreSQL 18) keeps Debian's packages, whose
+  remaining vulnerabilities have no published fix; it stays on Debian so
+  existing databases keep their text ordering. Installations on the current
+  compose file use the PostgreSQL 18 image instead - see the upgrade guide.
+
 ## [0.49.5] - 2026-11-29
 
 ### Changed
