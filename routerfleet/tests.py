@@ -333,9 +333,9 @@ class NoThirdPartyAssetsTests(TestCase):
         for face in ('Light', 'Regular', 'It', 'Bold'):
             self.assertIn(f'SourceSansPro-{face}.woff2', css)
             self.assertEqual((font / f'SourceSansPro-{face}.woff2').read_bytes()[:4], b'wOF2')
-        chart = root / 'vendor' / 'chart.js-4.6.1'
+        chart = root / 'vendor' / 'chart.js-4.6.2'
         self.assertIn('MIT', (chart / 'LICENSE.md').read_text(encoding='utf-8'))
-        self.assertIn('Chart.js v4.6.1', (chart / 'chart.umd.min.js').read_text(encoding='utf-8')[:200])
+        self.assertIn('Chart.js v4.6.2', (chart / 'chart.umd.min.js').read_text(encoding='utf-8')[:200])
 
 
 class SecurityHeaderTests(TestCase):
@@ -353,19 +353,19 @@ class BrowserLibraryManifestTests(TestCase):
 
     HEADERS = {
         # npm name: (file, pattern that reads the version from its header)
-        'admin-lte': ('vendor/adminlte-4.10.2/adminlte.min.js', r'AdminLTE v([0-9.]+)'),
+        'admin-lte': ('vendor/adminlte-4.10.4/adminlte.min.js', r'AdminLTE v([0-9.]+)'),
         'bootstrap': ('vendor/bootstrap-5.3.9/bootstrap.bundle.min.js', r'Bootstrap v([0-9.]+)'),
-        'datatables.net': ('vendor/datatables-3.1.5/dataTables.min.js', r'DataTables ([0-9.]+)'),
-        'datatables.net-responsive': ('vendor/datatables-3.1.5/dataTables.responsive.min.js', r'Responsive ([0-9.]+) for'),
-        'datatables.net-responsive-bs5': ('vendor/datatables-3.1.5/responsive.bootstrap5.min.js', r'styling ([0-9.]+) for'),
+        'datatables.net': ('vendor/datatables-3.1.6/dataTables.min.js', r'DataTables ([0-9.]+)'),
+        'datatables.net-responsive': ('vendor/datatables-3.1.6/dataTables.responsive.min.js', r'Responsive ([0-9.]+) for'),
+        'datatables.net-responsive-bs5': ('vendor/datatables-3.1.6/responsive.bootstrap5.min.js', r'styling ([0-9.]+) for'),
         'tom-select': ('vendor/tom-select-2.7.0/tom-select.complete.min.js', r'Tom Select v([0-9.]+)'),
         'overlayscrollbars': ('vendor/overlayscrollbars-2.17.1/overlayscrollbars.browser.es6.min.js', r'Version: ([0-9.]+)'),
         '@fortawesome/fontawesome-free': ('vendor/fontawesome-7.3.1/css/all.min.css', r'Font Awesome Free ([0-9.]+)'),
-        'chart.js': ('vendor/chart.js-4.6.1/chart.umd.min.js', r'Chart\.js v([0-9.]+)'),
+        'chart.js': ('vendor/chart.js-4.6.2/chart.umd.min.js', r'Chart\.js v([0-9.]+)'),
     }
     # Files without a version header: the files of the listed release, by digest
     DIGESTS = {
-        'datatables.net-bs5': [('vendor/datatables-3.1.5/dataTables.bootstrap5.min.js', 'f21ebd37ba224864'), ('vendor/datatables-3.1.5/dataTables.bootstrap5.min.css', '5ff84d5553f3a60b')],
+        'datatables.net-bs5': [('vendor/datatables-3.1.6/dataTables.bootstrap5.min.js', 'f21ebd37ba224864'), ('vendor/datatables-3.1.6/dataTables.bootstrap5.min.css', '5ff84d5553f3a60b')],
         'tom-select': [('vendor/tom-select-2.7.0/tom-select.bootstrap5.min.css', '4b819a8a46757f55')],
     }
 
@@ -388,7 +388,7 @@ class BrowserLibraryManifestTests(TestCase):
                 self.assertNotIn('AdminLTE-3', text)
 
     # diff2html's bundle has no version header; it is identified by its digest
-    DIFF2HTML_SHA256 = {'3.4.56': 'a2110a09cee157bd'}
+    DIFF2HTML_SHA256 = {'3.5.0': 'e1359fbd7e1de6af'}
 
     def setUp(self):
         import json

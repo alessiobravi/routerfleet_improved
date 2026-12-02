@@ -162,6 +162,24 @@ def check_certificate(certificate_pem, key_pem, domain):
     }
 
 
+def _authorities(bundle):
+    """The certificates of a PEM bundle, one by one: an authority this
+    version of cryptography refuses (or warns about, such as a serial number
+    that is not positive) is left out instead of failing the whole store."""
+    import re
+    import warnings
+    from cryptography import x509
+    found = []
+    for block in re.findall(rb'-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----', bundle, re.S):
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter('error')
+                found.append(x509.load_pem_x509_certificate(block))
+        except Exception:
+            continue
+    return found
+
+
 def trusted_by_browsers(chain, domain):
     """Whether the chain leads to an authority browsers trust (the Mozilla
     store, as certifi carries it) for that domain."""
@@ -172,7 +190,7 @@ def trusted_by_browsers(chain, domain):
         from cryptography import x509
         from cryptography.x509.verification import PolicyBuilder, Store
         with open(certifi.where(), 'rb') as handle:
-            store = Store(x509.load_pem_x509_certificates(handle.read()))
+            store = Store(_authorities(handle.read()))
         verifier = PolicyBuilder().store(store).build_server_verifier(x509.DNSName(domain))
         verifier.verify(chain[0], chain[1:])
         return True

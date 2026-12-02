@@ -418,3 +418,26 @@ class CheckForUpdatesTests(TestCase):
         with mock.patch('routerfleet_tools.views._ask_github') as ask:
             self.check()
         ask.assert_not_called()
+
+
+class BrowserStoreTests(TestCase):
+    """The browser store is read certificate by certificate: one authority
+    cryptography refuses or warns about does not empty the whole store."""
+
+    def test_a_bad_authority_is_skipped_not_fatal(self):
+        import certifi
+        from routerfleet_tools.https import _authorities
+        bundle = pathlib.Path(certifi.where()).read_bytes()
+        good = _authorities(bundle)
+        self.assertGreater(len(good), 100, 'the Mozilla store')
+        broken = b'-----BEGIN CERTIFICATE-----\nnot a certificate\n-----END CERTIFICATE-----\n'
+        self.assertEqual(len(_authorities(broken + bundle)), len(good))
+
+    def test_no_warning_escapes(self):
+        import certifi
+        import warnings
+        from routerfleet_tools.https import _authorities
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter('always')
+            _authorities(pathlib.Path(certifi.where()).read_bytes())
+        self.assertEqual([str(w.message) for w in caught], [])

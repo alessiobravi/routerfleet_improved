@@ -5,7 +5,7 @@
 #     scripts/install_trivy.sh [DIR]          TRIVY_VERSION overrides the pin
 set -euo pipefail
 
-VERSION="${TRIVY_VERSION:-0.76.2}"
+VERSION="${TRIVY_VERSION:-0.77.0}"
 DEST="${1:-$HOME/.local/bin}"
 
 case "$(uname -s)-$(uname -m)" in

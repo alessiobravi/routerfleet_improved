@@ -1,7 +1,7 @@
 # Lint rules the CI enforces (the Lint step). Real problems and outdated
 # constructs, not taste: long lines are the project's style, and the shape of
 # an if/else or a return is left to whoever writes it.
-target-version = "py314"
+target-version = "py315"
 extend-exclude = ["static_files", "containers", "*/migrations/*"]
 
 [lint]

@@ -5,18 +5,18 @@
   "description": "The browser libraries RouterFleet Improved serves, with the versions it serves. Not installed by npm: the files are committed under static_files/. This manifest exists so that dependency scanners (Trivy) can check them.",
   "license": "UNLICENSED",
   "dependencies": {
-    "admin-lte": "4.10.2",
+    "admin-lte": "4.10.4",
     "bootstrap": "5.3.9",
     "@popperjs/core": "2.11.8",
-    "datatables.net": "3.1.5",
-    "datatables.net-bs5": "3.1.5",
+    "datatables.net": "3.1.6",
+    "datatables.net-bs5": "3.1.6",
     "datatables.net-responsive": "4.1.1",
     "datatables.net-responsive-bs5": "4.1.1",
     "tom-select": "2.7.0",
     "overlayscrollbars": "2.17.1",
     "@fortawesome/fontawesome-free": "7.3.1",
-    "diff2html": "3.4.56",
-    "chart.js": "4.6.1",
+    "diff2html": "3.5.0",
+    "chart.js": "4.6.2",
     "@xterm/xterm": "6.0.0",
     "@xterm/addon-fit": "0.11.0"
   }

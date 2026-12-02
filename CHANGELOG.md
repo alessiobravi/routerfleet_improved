@@ -13,6 +13,31 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.49.7] - 2026-12-02
+
+### Security
+- **Django 6.1.4**: two high, one moderate and four low severity security
+  fixes, published today.
+- **Python 3.15** in the application and monitoring images (was 3.14):
+  supported by Django since 6.1.3, every compiled dependency has a build for it,
+  and the whole test suite passes on it with SQLite and PostgreSQL.
+- Python dependencies to their newest releases: cryptography 51.0.0, bcrypt
+  5.1.0, pyOpenSSL 26.5.1.
+- Browser libraries to their newest releases, each checked against the SHA-512
+  npm publishes: AdminLTE 4.10.4, DataTables 3.1.6, Chart.js 4.6.2, diff2html
+  3.5.0 (backup comparison). The others were already the newest.
+- Build and scan tools: Trivy 0.77.0, CodeQL action 4.39.5, cosign installer
+  4.1.4 (each pinned to its exact commit). The base images (Alpine 3.24, nginx
+  1.31.10, PostgreSQL 18.7 and 16, Go 1.27.4) and gosu 1.20 were already the
+  newest.
+
+### Fixed
+- The check whether a custom HTTPS certificate is trusted by browsers read the
+  whole Mozilla store in one go: cryptography already warns about one of its
+  authorities and will refuse it in a future release, which would have made
+  every certificate read as untrusted. The store is now read certificate by
+  certificate, leaving out any it can not read.
+
 ## [0.49.6] - 2026-12-01
 
 ### Security
