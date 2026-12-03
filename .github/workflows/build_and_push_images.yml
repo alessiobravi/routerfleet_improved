@@ -939,8 +939,10 @@ jobs:
             echo "HTTPS_REDIRECT_POLICY=always"
             echo "UPDATE_CHECK=off"
             echo "DATABASE_ENGINE=postgres"
-            echo "POSTGRES_HOST=routerfleet-postgres"
-            echo "POSTGRES_PORT=5432"
+            # Empty with the bundled database, as in the .env of that release: a
+            # host here means an external server to the application
+            echo "POSTGRES_HOST="
+            echo "POSTGRES_PORT="
             echo "POSTGRES_DB=routerfleet"
             echo "POSTGRES_USER=routerfleet"
             echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
