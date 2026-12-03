@@ -13,6 +13,16 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.49.8] - 2026-12-03
+
+### Security
+- **Every image rebuilt** with the updates Alpine and Debian have published
+  since 0.49.7; the scan of each image is in these notes. Checked again: every
+  piece of software was already at its newest release - Python 3.15.2, Django
+  6.1.4 and every Python dependency, Alpine 3.24, nginx 1.31.10, PostgreSQL 18.7
+  and 16, Go 1.27.4, gosu 1.20, every browser library, Trivy 0.77.0 and every
+  GitHub Action. (Python 3.16 is only an alpha and a release candidate so far.)
+
 ## [0.49.7] - 2026-12-02
 
 ### Security
