@@ -31,6 +31,65 @@ RouterFleet: (docs/upgrading.md, 'Moving to PostgreSQL 18')
 EOT
 }
 
+# --- A compose file from before 0.24 (0.10 to 0.23) ---------------------------
+# Its one volume is mounted at /var/lib/postgresql/data and holds the
+# PostgreSQL 16 database of the image it used to pull under this same name.
+# PostgreSQL 18 is created beside it, in pg18/ inside that volume; the move is
+# the same as below (copy, export, import, every table compared), and once it
+# is verified the PostgreSQL 16 files are removed (rf-migrate-initdb.sh). Every
+# later start runs PostgreSQL 18 from pg18/. The official entrypoint's check for
+# old data only looks when PGDATA is its default, which it is not here.
+old=/var/lib/postgresql/data
+if awk -v m="$old" '$5 == m { found = 1 } END { exit !found }' /proc/self/mountinfo 2>/dev/null; then
+    export PGDATA="$old/pg18"
+    work="$old/.rf-move"
+    if [ -e "$work/rf-migration-incomplete" ]; then
+        say "the move of the PostgreSQL 16 database to PostgreSQL 18 did not complete, so the"
+        say "database is not started. The PostgreSQL 16 database was not changed; the reason"
+        say "is in the log of the attempt, above. To try again, on the host:"
+        say "  docker compose run --rm --no-deps --entrypoint sh routerfleet-postgres -c 'rm -rf $old/pg18 $work'"
+        say "  docker compose up -d"
+        say "To go back meanwhile: image: postgres:16 for routerfleet-postgres in the compose"
+        say "file (the same PostgreSQL 16), then docker compose up -d. (docs/upgrading.md)"
+        exit 1
+    fi
+    if [ ! -s "$PGDATA/PG_VERSION" ] && [ -s "$old/PG_VERSION" ]; then
+        version="$(cat "$old/PG_VERSION")"
+        if [ "$version" != "16" ]; then
+            say "the database in this volume is PostgreSQL $version; only PostgreSQL 16 is moved"
+            say "automatically. Nothing was changed. (docs/upgrading.md)"
+            exit 1
+        fi
+        size_kb=$(( $(du -sk "$old" | cut -f1) - $( { du -sk "$old/pg18" "$work" 2>/dev/null || true; } | awk '{s += $1} END {print s + 0}') ))
+        free_kb="$(df -Pk "$old" | awk 'NR == 2 {print $4}')"
+        if [ "$free_kb" -lt $((size_kb * 3)) ]; then
+            say "the PostgreSQL 16 database ($((size_kb / 1024)) MB) is to be moved to PostgreSQL 18, which needs"
+            say "about $((size_kb * 3 / 1024)) MB free; there are $((free_kb / 1024)) MB. Nothing was changed."
+            exit 1
+        fi
+        say "moving the PostgreSQL 16 database to PostgreSQL 18 (the update of a compose file"
+        say "from before 0.24); the PostgreSQL 16 files are removed once the move is verified."
+        rm -rf "$PGDATA" "$work"
+        mkdir -p "$work/rf-pg16-copy"
+        for entry in "$old"/* "$old"/.[!.]*; do
+            [ -e "$entry" ] || continue
+            case "${entry##*/}" in pg18|.rf-move|lost+found) continue ;; esac
+            cp -a "$entry" "$work/rf-pg16-copy/"
+        done
+        rm -f "$work/rf-pg16-copy/postmaster.pid"
+        # PostgreSQL 18 runs as another user id than the PostgreSQL 16 image did:
+        # the volume is handed to it, so it can work beside the old files and remove
+        # them once moved (the PostgreSQL 16 image hands them back if ever started)
+        chown -R postgres:postgres "$old"
+        chmod 700 "$old" "$work/rf-pg16-copy"
+        export RF_AUTO_MIGRATION=1 RF_WORK="$work" RF_OLD_LAYOUT="$old"
+    else
+        # Moved already, or a new installation: the folder must be PostgreSQL 18's
+        chown postgres:postgres "$old" && chmod 700 "$old"
+    fi
+    exec docker-entrypoint.sh "$@"
+fi
+
 if [ -e "$marker" ]; then
     say "the move of the PostgreSQL 16 database did not complete, so this database is not"
     say "started. The old database was not changed. To try again: docker compose down,"

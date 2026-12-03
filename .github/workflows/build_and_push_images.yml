@@ -602,14 +602,10 @@ jobs:
       - name: Install Trivy
         run: scripts/install_trivy.sh "$HOME/.local/bin"
 
-      # The release gate. RouterFleet's own images: no critical or high
-      # vulnerability, fixed or not. The database image: none with a published
-      # fix, whatever its severity - the ones Debian has not fixed are reported
-      # in the release notes instead. Medium and low findings never block a
-      # release; they are listed in its notes.
-      - name: Build the PostgreSQL 16 image (compose files before 0.24, migration)
-        run: docker build -t routerfleet-dev/routerfleet-postgres:local -f containers/postgres/Dockerfile-postgres containers/postgres
-
+      # The release gate: no critical or high vulnerability in any image, fixed
+      # or not. (routerfleet-postgres is the same image as routerfleet-postgres18
+      # since 0.50: the PostgreSQL 16 image is no longer built.) Medium and low
+      # findings never block a release; they are listed in its notes.
       - name: Vulnerability gate - RouterFleet images
         run: |
           for IMAGE in routerfleet routerfleet-cron routerfleet-monitoring routerfleet-nginx routerfleet-postgres18; do
@@ -617,12 +613,6 @@ jobs:
               "routerfleet-dev/${IMAGE}:local"
             echo "routerfleet-dev/${IMAGE}:local: no critical or high vulnerability"
           done
-
-      - name: Vulnerability gate - PostgreSQL 16 image
-        run: |
-          trivy image --quiet --scanners vuln --ignore-unfixed --exit-code 1 \
-            routerfleet-dev/routerfleet-postgres:local
-          echo "routerfleet-postgres: no vulnerability with a published fix"
 
       # Python requirements, the browser-library manifest, and any secret that
       # should never have been committed
@@ -636,7 +626,7 @@ jobs:
         run: |
           {
             echo "## Vulnerabilities, all severities"
-            for IMAGE in routerfleet routerfleet-cron routerfleet-monitoring routerfleet-nginx routerfleet-postgres18 routerfleet-postgres; do
+            for IMAGE in routerfleet routerfleet-cron routerfleet-monitoring routerfleet-nginx routerfleet-postgres18; do
               echo "### ${IMAGE}"
               echo '```'
               trivy image --quiet --scanners vuln --format table "routerfleet-dev/${IMAGE}:local" || true
@@ -792,7 +782,10 @@ jobs:
       - name: Build the images
         run: |
           docker compose -f docker-compose-dev.yml build
-          docker build -t routerfleet-dev/routerfleet-postgres:local -f containers/postgres/Dockerfile-postgres containers/postgres
+          # A PostgreSQL 16 of before: the official postgres:16, the image the
+          # RouterFleet PostgreSQL 16 image was built from (same Debian, same files)
+          docker pull -q postgres:16
+          docker tag postgres:16 routerfleet-dev/routerfleet-postgres16:local
 
       - name: A PostgreSQL 16 database of an earlier release, with data
         run: |
@@ -809,7 +802,7 @@ jobs:
           PROJECT="$(docker compose -f docker-compose-dev.yml config --format json | jq -r .name)"
           docker network create rf-old
           docker run -d --name old-db --network rf-old -e POSTGRES_DB -e POSTGRES_USER -e POSTGRES_PASSWORD \
-            -v "${PROJECT}_postgres_data:/var/lib/postgresql/data" routerfleet-dev/routerfleet-postgres:local
+            -v "${PROJECT}_postgres_data:/var/lib/postgresql/data" routerfleet-dev/routerfleet-postgres16:local
           for _ in $(seq 1 60); do docker exec old-db pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" && break; sleep 2; done
           docker run --rm --network rf-old -e SERVER_ADDRESS=localhost -e DEBUG_MODE=False -e DATABASE_ENGINE=postgres \
             -e POSTGRES_HOST=old-db -e POSTGRES_PORT=5432 -e POSTGRES_DB -e POSTGRES_USER -e POSTGRES_PASSWORD \
@@ -887,7 +880,7 @@ jobs:
           # The old volume was never changed: still a PostgreSQL 16 database
           set -a; . ./.env; set +a
           PROJECT="$(docker compose -f docker-compose-dev.yml config --format json | jq -r .name)"
-          test "$(docker run --rm -v "${PROJECT}_postgres_data:/old:ro" --entrypoint cat routerfleet-dev/routerfleet-postgres:local /old/PG_VERSION)" = 16
+          test "$(docker run --rm -v "${PROJECT}_postgres_data:/old:ro" --entrypoint cat routerfleet-dev/routerfleet-postgres16:local /old/PG_VERSION)" = 16
 
       - name: Back to before the move, for the script
         run: |
@@ -901,7 +894,7 @@ jobs:
         run: |
           sudo python3 -m http.server 80 --bind 0.0.0.0 >/dev/null 2>&1 &
           for _ in $(seq 1 20); do ss -ltnH '( sport = :80 )' | grep -q . && break; sleep 0.5; done
-          if RF_LEGACY_IMAGE=routerfleet-dev/routerfleet-postgres:local ./scripts/migrate-database.sh -f docker-compose-dev.yml 2> refused.log; then
+          if RF_LEGACY_IMAGE=routerfleet-dev/routerfleet-postgres16:local ./scripts/migrate-database.sh -f docker-compose-dev.yml 2> refused.log; then
             echo "the script went on with port 80 taken"; exit 1
           fi
           cat refused.log
@@ -911,7 +904,7 @@ jobs:
 
       - name: Migrate with the script
         env:
-          RF_LEGACY_IMAGE: routerfleet-dev/routerfleet-postgres:local
+          RF_LEGACY_IMAGE: routerfleet-dev/routerfleet-postgres16:local
         run: ./scripts/migrate-database.sh -f docker-compose-dev.yml
 
       - name: The script's way - RouterFleet runs on PostgreSQL 18 with every row
@@ -925,8 +918,125 @@ jobs:
         if: always()
         run: docker compose -f docker-compose-dev.yml ps -a && docker compose -f docker-compose-dev.yml logs --tail 60
 
+  # An installation still on the compose file of 0.23 - PostgreSQL 16 with real
+  # data - updated the plain way: the new image under the name it pulls, then
+  # up. Its database moves to PostgreSQL 18 by itself, the PostgreSQL 16 files
+  # are removed once the move is verified, and RouterFleet runs on it.
+  update-from-0-23:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Environment
+        run: |
+          {
+            echo "SERVER_ADDRESS=localhost"
+            echo "DEBUG_MODE=False"
+            echo "HTTPS_REDIRECT_POLICY=always"
+            echo "UPDATE_CHECK=off"
+            echo "DATABASE_ENGINE=postgres"
+            echo "POSTGRES_HOST=routerfleet-postgres"
+            echo "POSTGRES_PORT=5432"
+            echo "POSTGRES_DB=routerfleet"
+            echo "POSTGRES_USER=routerfleet"
+            echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)"
+            echo "TIMEZONE=Etc/UTC"
+          } > .env
+          VALUE="$(openssl rand -hex 16)"
+          echo "::add-mask::$VALUE"
+          echo "RF_TEST_DEVICE_PW=$VALUE" >> "$GITHUB_ENV"
+
+      - name: Build the images, and the compose file of 0.23 pointing at them
+        run: |
+          docker compose -f docker-compose-dev.yml build
+          docker pull -q postgres:16
+          # The database image comes from RF_DB_IMAGE: first the PostgreSQL 16 of
+          # before (the official postgres:16 the old image was built from), then
+          # the image published under routerfleet-postgres from now on
+          sed -e 's|ghcr.io/alessiobravi/routerfleet-postgres:latest|${RF_DB_IMAGE}|' \
+              -e 's|ghcr.io/alessiobravi/\(routerfleet[a-z-]*\):latest|routerfleet-dev/\1:local|' \
+              .github/fixtures/docker-compose-0.23.yml > old-compose.yml
+          grep -n 'image:' old-compose.yml
+
+      - name: The installation as it was - PostgreSQL 16, with data
+        env:
+          RF_DB_IMAGE: postgres:16
+        run: |
+          set -eu
+          docker compose -f old-compose.yml up -d routerfleet-postgres
+          for _ in $(seq 1 60); do docker exec routerfleet-postgres pg_isready -h 127.0.0.1 -U routerfleet -d routerfleet && break; sleep 2; done
+          docker compose -f old-compose.yml run --rm --no-deps -e RF_TEST_DEVICE_PW routerfleet bash -c 'python manage.py migrate --noinput -v0 && python manage.py shell -c "
+          import os
+          from router_manager.models import Router
+          from backup_data.models import RouterBackup
+          router = Router.objects.create(name=\"update-check\", address=\"192.0.2.78\", router_type=\"routeros\", password=os.environ[\"RF_TEST_DEVICE_PW\"])
+          RouterBackup.objects.create(router=router, schedule_type=\"instant\", success=True, backup_text=\"/system identity\\nset name=città-ü-ß\\n\")
+          print(\"seeded\")"'
+          test "$(docker exec routerfleet-postgres cat /var/lib/postgresql/data/PG_VERSION)" = 16
+          docker compose -f old-compose.yml down
+
+      - name: The update - docker compose up with the new image
+        env:
+          RF_DB_IMAGE: routerfleet-dev/routerfleet-postgres18:local
+        run: |
+          set -eu
+          docker compose -f old-compose.yml up -d
+          # The application waits, restarting, while the database moves
+          for _ in $(seq 1 90); do
+            [ "$(docker inspect -f '{{.State.Health.Status}}' routerfleet 2>/dev/null)" = healthy ] && break
+            sleep 10
+          done
+          docker logs routerfleet-postgres 2>&1 | grep "RouterFleet:" | tee move.log
+          grep -q "every row count identical" move.log
+          grep -q "The PostgreSQL 16 files were removed" move.log
+          [ "$(docker inspect -f '{{.State.Health.Status}}' routerfleet)" = healthy ]
+
+      - name: The moved database - every value, PostgreSQL 18, the old files gone
+        env:
+          RF_DB_IMAGE: routerfleet-dev/routerfleet-postgres18:local
+        run: |
+          set -eu
+          verify() {
+            docker exec -e RF_TEST_DEVICE_PW routerfleet python manage.py shell -c "
+          import os
+          from django.db import connection
+          from router_manager.models import Router
+          from backup_data.models import RouterBackup
+          router = Router.objects.get(name='update-check')
+          assert router.password == os.environ['RF_TEST_DEVICE_PW'], 'the encrypted password reads back'
+          assert 'città-ü-ß' in RouterBackup.objects.get(router=router).backup_text, 'text with accents intact'
+          with connection.cursor() as cursor:
+              cursor.execute('SHOW server_version_num')
+              assert int(cursor.fetchone()[0]) >= 180000, 'PostgreSQL 18'
+              cursor.execute('SELECT datlocprovider FROM pg_database WHERE datname = current_database()')
+              assert cursor.fetchone()[0] == 'b', 'built-in ordering'
+          print('moved database verified')"
+          }
+          verify
+          PROJECT="$(docker compose -f old-compose.yml config --format json | jq -r .name)"
+          docker run --rm -v "${PROJECT}_postgres_data:/v:ro" --entrypoint sh routerfleet-dev/routerfleet-postgres18:local -c '
+            ls -la /v
+            test ! -e /v/PG_VERSION && test ! -e /v/base && test ! -e /v/global && test ! -e /v/.rf-move
+            test "$(cat /v/pg18/PG_VERSION)" = 18'
+          # The next start runs PostgreSQL 18 from the volume directly
+          docker restart routerfleet-postgres
+          for _ in $(seq 1 30); do docker exec routerfleet-postgres pg_isready -h 127.0.0.1 -U routerfleet -d routerfleet && break; sleep 2; done
+          test "$(docker logs routerfleet-postgres 2>&1 | grep -c 'moving the PostgreSQL 16 database')" = 1
+          verify
+          curl -fsSk -o /dev/null https://localhost/accounts/login/
+
+      - name: Logs
+        if: always()
+        env:
+          RF_DB_IMAGE: routerfleet-dev/routerfleet-postgres18:local
+        run: docker compose -f old-compose.yml ps -a && docker compose -f old-compose.yml logs --tail 80
+
   images:
-    needs: [test, test-postgres, stack, stack-variants, migration]
+    needs: [test, test-postgres, stack, stack-variants, migration, update-from-0-23]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:
@@ -957,10 +1067,12 @@ jobs:
             context: ./containers/postgres18
             file: ./containers/postgres18/Dockerfile-postgres18
             title: RouterFleet Improved database (PostgreSQL 18)
+          # The name compose files before 0.24 pull: the same PostgreSQL 18 image,
+          # which moves their PostgreSQL 16 database by itself on the first start
           - image: routerfleet-postgres
-            context: ./containers/postgres
-            file: ./containers/postgres/Dockerfile-postgres
-            title: RouterFleet Improved database
+            context: ./containers/postgres18
+            file: ./containers/postgres18/Dockerfile-postgres18
+            title: RouterFleet Improved database (PostgreSQL 18)
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -1057,8 +1169,8 @@ jobs:
             docker tag "ghcr.io/alessiobravi/${NAME}:${BUILD}" "ghcr.io/alessiobravi/${NAME}:latest"
           done
           uname -m
-          # The PostgreSQL 16 image (compose files before 0.24) starts its server
-          docker run --rm "ghcr.io/alessiobravi/routerfleet-postgres:${BUILD}" postgres --version
+          # The name compose files before 0.24 pull is PostgreSQL 18 now
+          docker run --rm "ghcr.io/alessiobravi/routerfleet-postgres:${BUILD}" postgres --version | grep ' 18\.'
           docker compose -f docker-compose.yml up -d --pull never --wait --wait-timeout 420
           curl -fsSk -o /dev/null https://localhost/accounts/login/
           # Unprivileged, monitoring without the encryption key, scheduler answered

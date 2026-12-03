@@ -33,7 +33,9 @@ while getopts 'f:h' option; do
     esac
 done
 
-LEGACY_IMAGE="${RF_LEGACY_IMAGE:-ghcr.io/alessiobravi/routerfleet-postgres:latest}"
+# The PostgreSQL 16 of before: the official image RouterFleet's own PostgreSQL 16
+# image was built from (since 0.50 routerfleet-postgres is PostgreSQL 18)
+LEGACY_IMAGE="${RF_LEGACY_IMAGE:-postgres:16}"
 OLD_NAME=rf-migrate-pg16
 NEW_NAME=rf-migrate-pg18
 APP_SERVICES=(routerfleet routerfleet-cron routerfleet-monitoring routerfleet-nginx)

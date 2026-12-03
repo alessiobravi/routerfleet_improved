@@ -464,7 +464,10 @@ class FirstUpdateGuidanceTests(TestCase):
         guard = (root / 'rf-guard.sh').read_text()
         self.assertIn('RF_AUTO_MIGRATE:-1', guard, 'automatic unless switched off')
         self.assertIn('rf-migration-incomplete', guard, 'a move that did not finish keeps it from starting')
-        self.assertLess(guard.index('if [ -e "$marker" ]'), guard.index('cp -a'), 'the marker is checked first')
+        # Both ways in check for a move that did not finish before copying anything
+        old_layout, current = guard.split('\nif [ -e "$marker" ]', 1)
+        self.assertLess(old_layout.index('rf-migration-incomplete'), old_layout.index('cp -a'), 'compose before 0.24')
+        self.assertIn('cp -a', current, 'the current compose file')
         dockerfile = (root / 'Dockerfile-postgres18').read_text()
         self.assertIn('apk add --no-cache postgresql16', dockerfile)
         self.assertIn('/docker-entrypoint-initdb.d/', dockerfile)
@@ -473,6 +476,13 @@ class FirstUpdateGuidanceTests(TestCase):
             self.assertIn(check, move)
         self.assertLess(move.index('[ "$old_counts" = "$new_counts" ]'), move.index('rm -f "$marker"'),
                         'the marker goes only after every table matched')
+        # A compose file from before 0.24: its PostgreSQL 16 files are removed
+        # only once every table and role matched, and only PostgreSQL's names
+        removal = move.index('rm -rf "${RF_OLD_LAYOUT:?}/$name"')
+        for check in ('[ "$old_counts" = "$new_counts" ]', '[ "$old_roles" =', 'rm -f "$marker"'):
+            self.assertLess(move.index(check), removal, check)
+        self.assertIn('pg_wal pg_xact', move)
+        self.assertIn('export PGDATA="$old/pg18"', guard, 'PostgreSQL 18 beside the old files, in the same volume')
 
 
 class SettingsFormLayoutTests(TestCase):

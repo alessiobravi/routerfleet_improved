@@ -8,7 +8,9 @@
 # working copy is removed; the old volume was never changed.
 [ "${RF_AUTO_MIGRATION:-}" = "1" ] || exit 0
 set -eu
-root=/var/lib/postgresql
+# The working folder: beside the new cluster, or inside the old volume when it
+# comes from a compose file before 0.24 (rf-guard.sh)
+root="${RF_WORK:-/var/lib/postgresql}"
 copy=$root/rf-pg16-copy
 marker=$root/rf-migration-incomplete
 dump=$root/rf-migration.dump
@@ -59,4 +61,18 @@ stop_old
 trap - EXIT
 rm -rf "$copy" "$dump" "$roles" /tmp/rf-pg16.log
 rm -f "$marker"
-say "moved: $tables tables, every row count identical. The old volume is kept as it was."
+if [ -n "${RF_OLD_LAYOUT:-}" ]; then
+    # Verified: the PostgreSQL 16 files go - only the names a PostgreSQL cluster
+    # has; anything else in the volume is left where it is, and named
+    for name in PG_VERSION base global pg_commit_ts pg_dynshmem pg_logical pg_multixact pg_notify \
+                pg_replslot pg_serial pg_snapshots pg_stat pg_stat_tmp pg_subtrans pg_tblspc pg_twophase \
+                pg_wal pg_xact pg_hba.conf pg_ident.conf postgresql.conf postgresql.auto.conf \
+                postmaster.opts postmaster.pid current_logfiles log pg_log; do
+        rm -rf "${RF_OLD_LAYOUT:?}/$name"
+    done
+    rmdir "$root" 2>/dev/null || true
+    left="$(ls -A "$RF_OLD_LAYOUT" | grep -vx -e pg18 -e lost+found | tr '\n' ' ')"
+    say "moved: $tables tables, every row count identical. The PostgreSQL 16 files were removed${left:+ (left in place, not part of PostgreSQL: $left)}."
+else
+    say "moved: $tables tables, every row count identical. The old volume is kept as it was."
+fi

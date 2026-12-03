@@ -4,10 +4,8 @@
     scripts/cve_report.py TRIVY_VERSION report.json [report.json ...]
 
 Each report is `trivy image --format json` of one published image. The release
-was only built because none of them has a critical or high vulnerability (and
-the database image none with a fix), so this lists what remains: medium and
-low findings, and for the database image the ones its distribution has not
-fixed yet. Standard library only.
+was only built because none of them has a critical or high vulnerability, so
+this lists what remains: medium and low findings. Standard library only.
 """
 import datetime
 import json
@@ -28,8 +26,7 @@ def section(trivy_version, reports):
     today = datetime.date.today().isoformat()
     lines = ['## Known vulnerabilities at release', '',
              f'Every image of this release was scanned with Trivy {trivy_version} on {today}. '
-             'None of RouterFleet\'s own images has a critical or high vulnerability, and the '
-             'database image has none for which a fix is published.', '']
+             'None of them has a critical or high vulnerability.', '']
     for report in reports:
         name = report.get('ArtifactName', '?')
         vulns = list(findings(report))

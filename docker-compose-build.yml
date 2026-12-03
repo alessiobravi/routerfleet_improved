@@ -28,9 +28,10 @@ services:
       context: ./containers/postgres18
       dockerfile: Dockerfile-postgres18
 
-  # The PostgreSQL 16 image, still published for compose files from before 0.24
-  routerfleet-postgres16:
+  # The same PostgreSQL 18 image under the name compose files from before 0.24
+  # pull: it moves their PostgreSQL 16 database by itself on the first start
+  routerfleet-postgres-before-0-24:
     image: ghcr.io/alessiobravi/routerfleet-postgres:latest
     build:
-      context: ./containers/postgres
-      dockerfile: Dockerfile-postgres
+      context: ./containers/postgres18
+      dockerfile: Dockerfile-postgres18

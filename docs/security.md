@@ -478,11 +478,9 @@ published, and a release that fails the scan is not published.
 
 ```mermaid
 flowchart LR
-    build["CI builds the images<br/>and boots the stack"] --> own{"RouterFleet and PostgreSQL 18 images:<br/>any critical or high?"}
+    build["CI builds the images<br/>and boots the stack"] --> own{"Every image:<br/>any critical or high?"}
     own -->|yes| stop["Release blocked"]
-    own -->|no| db{"PostgreSQL 16 image:<br/>any CVE with a fix?"}
-    db -->|yes| stop
-    db -->|no| repo{"Repository:<br/>critical/high in dependencies,<br/>or a committed secret?"}
+    own -->|no| repo{"Repository:<br/>critical/high in dependencies,<br/>or a committed secret?"}
     repo -->|yes| stop
     repo -->|no| publish["Images published;<br/>remaining findings listed<br/>in the release notes"]
 ```
@@ -490,17 +488,16 @@ flowchart LR
 | What | Blocks a release | Reported in the release notes |
 |---|---|---|
 | The application, scheduler, monitoring and nginx images | any critical or high vulnerability, with or without a fix | medium and low |
-| The PostgreSQL 18 database image | any critical or high vulnerability, with or without a fix | medium and low |
-| The PostgreSQL 16 image (compose files before 0.24) | any vulnerability with a published fix | those its distribution has not fixed yet |
+| The PostgreSQL 18 database image (published as `routerfleet-postgres18` and, for compose files before 0.24, `routerfleet-postgres`) | any critical or high vulnerability, with or without a fix | medium and low |
 | Python dependencies and bundled browser libraries | any critical or high vulnerability | — |
 | The repository | any committed secret (tokens, keys) | — |
 
 How the images stay clean:
 
 - **They are rebuilt for every release with every available update installed**
-  (`apk upgrade` / `apt-get upgrade`), so a release never ships a vulnerability
-  whose fix was already published.
-- **`gosu` in the PostgreSQL 16 image is built from source** - a pinned release
+  (`apk upgrade`), so a release never ships a vulnerability whose fix was
+  already published.
+- **`gosu` in the database image is built from source** - a pinned release
   with the current Go and current libraries - rather than shipping the
   published binary that bundles vulnerable ones.
 - **The four RouterFleet images are based on Alpine Linux.** On Alpine every
@@ -511,9 +508,10 @@ How the images stay clean:
 - **The database image is PostgreSQL 18 on Alpine** with every update, held to
   the same rule as RouterFleet's own images: no critical or high
   vulnerability. Its databases use PostgreSQL's built-in `C.UTF-8` ordering, so
-  text ordering never depends on the C library. Installations from before 0.24
-  keep the Debian-based PostgreSQL 16 image - still published, held to "nothing
-  with a fix" - until they migrate by export and re-import
+  text ordering never depends on the C library. The Debian-based PostgreSQL 16
+  image is no longer built (0.50): installations on a compose file from before
+  0.24 pull the PostgreSQL 18 image under its old name, which moves their
+  database by export and re-import on the first start
   ([Upgrading](upgrading.md#moving-to-postgresql-18)).
 - **Browser libraries** are listed with their exact versions in
   `third_party/browser-libraries/` so the scan can check them; a test keeps that

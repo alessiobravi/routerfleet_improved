@@ -13,6 +13,38 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.50.0] - 2026-12-03
+
+### Security
+- **The Debian PostgreSQL 16 image is gone - and with it its 1 critical and 64
+  high vulnerabilities, none of which Debian has fixed.** The image a compose
+  file from before 0.24 pulls, `routerfleet-postgres`, is now the PostgreSQL 18
+  image (Alpine, no known vulnerability), published under both names. Every
+  image is held to the same rule: no critical or high vulnerability.
+
+### Changed
+- **A compose file from before 0.24 moves to PostgreSQL 18 by the usual
+  update** (`docker compose pull && docker compose up -d`), nothing to change.
+  At its first start the database moves the PostgreSQL 16 database in its
+  volume the way the current compose file does - copy, export, import, every
+  table and role compared - into PostgreSQL 18 in `pg18/` inside the same
+  volume, and **once the move is verified the PostgreSQL 16 files are
+  removed**. Take a backup first. If anything differs, the database does not
+  start and the PostgreSQL 16 files stay untouched; the upgrade guide has the
+  commands to retry or to go back (`image: postgres:16`). It needs free space
+  about three times the size of the database.
+- The image keeps the PostgreSQL 16 programs for this move (Alpine's package,
+  no known vulnerability, never run once moved); a later release, announced,
+  removes them.
+- Compose files with the official `postgres:16` image (from the projects
+  RouterFleet Improved continues) are not changed by an update: the current
+  compose file moves them.
+- The manual migration script reads the old database with the official
+  `postgres:16` image.
+- A new CI test runs the compose file of 0.23 with a PostgreSQL 16 database
+  holding data, updates it the plain way and checks the moved database, the
+  removed files and a second start; no release is published unless it passes.
+
 ## [0.49.8] - 2026-12-03
 
 ### Security

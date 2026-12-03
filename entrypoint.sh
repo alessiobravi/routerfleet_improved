@@ -8,7 +8,7 @@ set -e
 pystr() { python3 -c 'import json, sys; print(json.dumps(sys.argv[1]))' "$1"; }
 
 # 09a: PostgreSQL 18 (0.24); 08a: the compose files before it, still valid -
-# their PostgreSQL 16 image keeps being published until they move
+# since 0.50 the database image they pull moves them to PostgreSQL 18 by itself
 if [[ "$COMPOSE_VERSION" != "09a" && "$COMPOSE_VERSION" != "08a" ]]; then
     echo "ERROR: Please upgrade your docker compose file. Exiting."
     exit 1
