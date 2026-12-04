@@ -481,8 +481,22 @@ class FirstUpdateGuidanceTests(TestCase):
         removal = move.index('rm -rf "${RF_OLD_LAYOUT:?}/$name"')
         for check in ('[ "$old_counts" = "$new_counts" ]', '[ "$old_roles" =', 'rm -f "$marker"'):
             self.assertLess(move.index(check), removal, check)
-        self.assertIn('pg_wal pg_xact', move)
         self.assertIn('export PGDATA="$old/pg18"', guard, 'PostgreSQL 18 beside the old files, in the same volume')
+        # The shared list of names is the only thing ever removed, by both scripts
+        names = (root / 'rf-pg16-names').read_text()
+        for name in ('PG_VERSION', 'base', 'global', 'pg_wal', 'postgresql.conf'):
+            self.assertIn(f'\n{name}\n', names)
+        self.assertIn('COPY rf-pg16-names /usr/local/share/rf-pg16-names', dockerfile)
+        self.assertIn('/usr/local/share/rf-pg16-names', move)
+        # Beside a moved database: removed only with the record of a verified
+        # move, never on a guess; read-only, it says what to do
+        cleanup = guard[guard.index('elif [ -s "$data/PG_VERSION" ] && [ -s "$legacy/PG_VERSION" ]'):]
+        self.assertLess(cleanup.index('rf-moved-from-pg16'), cleanup.index('remove_pg16 "$legacy"'))
+        self.assertIn('mounted read-only', cleanup)
+        self.assertIn('date -u > /var/lib/postgresql/rf-moved-from-pg16', move)
+        script = (root.parent.parent / 'scripts/migrate-database.sh').read_text()
+        self.assertLess(script.index('[ "$OLD_COUNTS" != "$NEW_COUNTS" ]'), script.index('rf-moved-from-pg16'),
+                        'the script records the move only after every table matched')
 
 
 class SettingsFormLayoutTests(TestCase):

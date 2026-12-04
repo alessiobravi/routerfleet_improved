@@ -209,8 +209,9 @@ docker compose pull && docker compose up -d
 443)? The current compose file reads them from `.env`: add `HTTP_PORT` and
 `HTTPS_PORT` there first ([Ports](installation.md#ports)).
 
-At its first start the new database finds the old one beside it (mounted
-read-only) and moves it by **export and re-import**, never by reusing the old
+**Take a backup first** (`pg_dump`, see the top of this page). At its first
+start the new database finds the old one beside it and moves it by **export
+and re-import**, never by reusing the old
 files - the only safe way across a major version and a different C library.
 It copies the old files to a working folder, opens the copy with PostgreSQL 16
 (carried in the image for this), counts the rows of every table, exports the
@@ -220,11 +221,12 @@ password itself) - imports both, counts again and compares every table and the
 roles, and checks the built-in ordering. Only then does it start, and
 RouterFleet with it; the working copy is removed. It needs free disk space
 about three times the size of the database, and a few minutes on a large one
-(`docker compose logs -f routerfleet-postgres` shows it). **The old volume
-(`postgres_data`) is never changed.**
+(`docker compose logs -f routerfleet-postgres` shows it). **Once the move is
+verified, the PostgreSQL 16 files are removed from the old volume**
+(`postgres_data`); until then it is never changed.
 
 If anything differs or fails, the database does not start - never on part of
-the data - and its log says why. To try again: `docker compose down`,
+the data - its log says why, and the old files stay untouched. To try again: `docker compose down`,
 `docker volume rm <project>_postgres18_data`, `docker compose up -d`. A
 database edited by hand (extensions, for example) may need the import adapted.
 
@@ -243,15 +245,26 @@ chmod +x scripts/migrate-database.sh
 The script checks the web ports before it changes anything, and stops
 RouterFleet only for the move.
 
-**The way back**: `docker compose down`, put `docker-compose.yml.pg16` back,
-`docker compose up -d`. The old database is exactly as it was.
+**The way back**, once the move is done: the backup you took (or the script's
+export). Before it - if the move stopped - `docker compose down`, put
+`docker-compose.yml.pg16` back, `docker compose up -d`: the old database is
+exactly as it was.
 
-**Afterwards**, once the new database has served you well: remove the line
-`- postgres_data:/var/lib/postgresql-legacy:ro` and the `postgres_data:` volume
+**Afterwards**: the old volume is empty. Remove the line
+`- postgres_data:/var/lib/postgresql-legacy` and the `postgres_data:` volume
 from the compose file, run `docker compose up -d`, then
-`docker volume rm <project>_postgres_data` - and, if you used the script,
-delete the export and the roles file (the export holds the whole database, passwords encrypted; the roles file
-holds the password hashes of other roles).
+`docker volume rm <project>_postgres_data` - only a command on the host can
+remove a volume itself. If you used the script, delete the export and the roles
+file once no longer needed (the export holds the whole database, passwords
+encrypted; the roles file holds the password hashes of other roles).
+
+**A compose file from 0.24 to 0.49** mounts the old volume read-only
+(`postgres_data:/var/lib/postgresql-legacy:ro`), so nothing inside the
+containers may remove it. A move made by 0.50 or later leaves a record: take
+the current compose file and the next start removes the PostgreSQL 16 files.
+A move made by an earlier release left none - the database will not remove
+files it can not prove were moved; its log says so at each start - remove the
+line and the volume as above.
 
 SQLite and external PostgreSQL installations (`docker-compose-no-postgres.yml`)
 are not affected.

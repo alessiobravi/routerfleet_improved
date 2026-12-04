@@ -39,6 +39,7 @@ RUN apk add --no-cache postgresql16 \
     && "$PG16/pg_ctl" --version \
     && echo "$PG16" > /usr/local/share/rf-pg16-bin
 COPY rf-guard.sh /usr/local/bin/rf-guard.sh
+COPY rf-pg16-names /usr/local/share/rf-pg16-names
 COPY rf-migrate-initdb.sh /docker-entrypoint-initdb.d/00-routerfleet-migrate.sh
 RUN sed -i 's/\r$//' /usr/local/bin/rf-guard.sh /docker-entrypoint-initdb.d/00-routerfleet-migrate.sh \
     && chmod 0755 /usr/local/bin/rf-guard.sh /docker-entrypoint-initdb.d/00-routerfleet-migrate.sh

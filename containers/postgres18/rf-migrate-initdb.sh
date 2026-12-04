@@ -4,8 +4,10 @@
 # PostgreSQL 16 database prepared by rf-guard.sh, it moves it in: PostgreSQL 16
 # on the copy, the row count of every table, the other roles (with their
 # password hashes), export, import, every count compared. Any difference stops
-# here - the marker stays, and the database refuses to start. On success the
-# working copy is removed; the old volume was never changed.
+# here - the marker stays, and the database refuses to start, the old files
+# untouched. On success the working copy is removed, and so are the PostgreSQL
+# 16 files when their folder may be written (otherwise a record lets a later
+# start remove them).
 [ "${RF_AUTO_MIGRATION:-}" = "1" ] || exit 0
 set -eu
 # The working folder: beside the new cluster, or inside the old volume when it
@@ -63,16 +65,17 @@ rm -rf "$copy" "$dump" "$roles" /tmp/rf-pg16.log
 rm -f "$marker"
 if [ -n "${RF_OLD_LAYOUT:-}" ]; then
     # Verified: the PostgreSQL 16 files go - only the names a PostgreSQL cluster
-    # has; anything else in the volume is left where it is, and named
-    for name in PG_VERSION base global pg_commit_ts pg_dynshmem pg_logical pg_multixact pg_notify \
-                pg_replslot pg_serial pg_snapshots pg_stat pg_stat_tmp pg_subtrans pg_tblspc pg_twophase \
-                pg_wal pg_xact pg_hba.conf pg_ident.conf postgresql.conf postgresql.auto.conf \
-                postmaster.opts postmaster.pid current_logfiles log pg_log; do
-        rm -rf "${RF_OLD_LAYOUT:?}/$name"
+    # has (rf-pg16-names); anything else in the folder is left where it is, and named
+    grep -v '^#' /usr/local/share/rf-pg16-names | while read -r name; do
+        [ -n "$name" ] && rm -rf "${RF_OLD_LAYOUT:?}/$name"
     done
-    rmdir "$root" 2>/dev/null || true
-    left="$(ls -A "$RF_OLD_LAYOUT" | grep -vx -e pg18 -e lost+found | tr '\n' ' ')"
+    if [ -n "${RF_WORK:-}" ]; then rmdir "$root" 2>/dev/null || true; fi
+    left="$(ls -A "$RF_OLD_LAYOUT" | grep -vx -e pg18 -e lost+found -e .rf-move | tr '\n' ' ')"
     say "moved: $tables tables, every row count identical. The PostgreSQL 16 files were removed${left:+ (left in place, not part of PostgreSQL: $left)}."
 else
-    say "moved: $tables tables, every row count identical. The old volume is kept as it was."
+    # Mounted read-only: the record of this verified move lets a later start
+    # remove the PostgreSQL 16 files once the volume may be written
+    date -u > /var/lib/postgresql/rf-moved-from-pg16
+    say "moved: $tables tables, every row count identical. The old volume is mounted read-only and"
+    say "kept; take the current compose file to have it emptied at the next start."
 fi

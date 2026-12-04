@@ -825,6 +825,9 @@ jobs:
           docker exec old-db psql -v ON_ERROR_STOP=1 -q -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "GRANT pg_monitor TO zbx_monitor"
           docker rm -f old-db
           docker network rm rf-old
+          # Kept as it is (owners included), to start the script's way from the same data
+          docker run --rm -v "${PROJECT}_postgres_data:/v:ro" -v "$PWD:/out" alpine \
+            tar -C /v --numeric-owner -czf /out/pg16-volume.tgz .
 
       - name: With RF_AUTO_MIGRATE=0 the new database waits for the script
         run: |
@@ -877,10 +880,11 @@ jobs:
           docker logs routerfleet-postgres 2>&1 | tee auto.log | grep "RouterFleet:"
           grep -q "every row count identical" auto.log
           bash verify-migrated.sh
-          # The old volume was never changed: still a PostgreSQL 16 database
+          # Verified, so the PostgreSQL 16 files are gone from the old volume
+          grep -q "The PostgreSQL 16 files were removed" auto.log
           set -a; . ./.env; set +a
           PROJECT="$(docker compose -f docker-compose-dev.yml config --format json | jq -r .name)"
-          test "$(docker run --rm -v "${PROJECT}_postgres_data:/old:ro" --entrypoint cat routerfleet-dev/routerfleet-postgres16:local /old/PG_VERSION)" = 16
+          docker run --rm -v "${PROJECT}_postgres_data:/old:ro" alpine sh -c 'ls -la /old; test ! -e /old/PG_VERSION && test ! -e /old/base'
 
       - name: Back to before the move, for the script
         run: |
@@ -888,7 +892,11 @@ jobs:
           set -a; . ./.env; set +a
           PROJECT="$(docker compose -f docker-compose-dev.yml config --format json | jq -r .name)"
           docker compose -f docker-compose-dev.yml down
-          docker volume rm "${PROJECT}_postgres18_data"
+          docker volume rm "${PROJECT}_postgres18_data" "${PROJECT}_postgres_data"
+          docker volume create "${PROJECT}_postgres_data" >/dev/null
+          docker run --rm -v "${PROJECT}_postgres_data:/v" -v "$PWD:/in:ro" alpine \
+            tar -C /v --numeric-owner -xzpf /in/pg16-volume.tgz
+          test "$(docker run --rm -v "${PROJECT}_postgres_data:/v:ro" alpine cat /v/PG_VERSION)" = 16
 
       - name: The script refuses a web port another program holds, before changing anything
         run: |
@@ -913,6 +921,32 @@ jobs:
           docker compose -f docker-compose-dev.yml up -d --wait --wait-timeout 300
           bash verify-migrated.sh
           ls routerfleet-pg16-*.dump routerfleet-pg16-*.roles.sql
+          # The script's start mounts the volume writable (compose of 0.50): its
+          # record of the verified move had the PostgreSQL 16 files removed
+          docker logs routerfleet-postgres 2>&1 | grep "RouterFleet:" | tee script.log
+          grep -q "moved and verified before, was removed" script.log
+          set -a; . ./.env; set +a
+          PROJECT="$(docker compose -f docker-compose-dev.yml config --format json | jq -r .name)"
+          docker run --rm -v "${PROJECT}_postgres_data:/old:ro" alpine sh -c 'test ! -e /old/PG_VERSION && test ! -e /old/base'
+
+      - name: A compose file mounting the old volume read-only keeps it, and says what to do
+        run: |
+          set -eu
+          set -a; . ./.env; set +a
+          PROJECT="$(docker compose -f docker-compose-dev.yml config --format json | jq -r .name)"
+          docker compose -f docker-compose-dev.yml down
+          # A volume of PostgreSQL 16 files beside the moved database, with no record
+          # of a move (as an earlier release left it): never removed on a guess
+          docker volume rm "${PROJECT}_postgres_data"
+          docker volume create "${PROJECT}_postgres_data" >/dev/null
+          docker run --rm -v "${PROJECT}_postgres_data:/v" -v "$PWD:/in:ro" alpine \
+            tar -C /v --numeric-owner -xzpf /in/pg16-volume.tgz
+          printf 'services:\n  routerfleet-postgres:\n    volumes:\n      - postgres_data:/var/lib/postgresql-legacy:ro\n' > ro.yml
+          docker compose -f docker-compose-dev.yml -f ro.yml up -d --wait --wait-timeout 300
+          docker logs routerfleet-postgres 2>&1 | grep "RouterFleet:" | tail -5 | tee ro.log
+          grep -q "no record that it was moved here" ro.log
+          test "$(docker run --rm -v "${PROJECT}_postgres_data:/v:ro" alpine cat /v/PG_VERSION)" = 16
+          bash verify-migrated.sh
 
       - name: Logs
         if: always()

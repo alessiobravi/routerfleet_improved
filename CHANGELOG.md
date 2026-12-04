@@ -33,6 +33,13 @@ the Zabbix kit reads, says so under **Monitoring**.
   start and the PostgreSQL 16 files stay untouched; the upgrade guide has the
   commands to retry or to go back (`image: postgres:16`). It needs free space
   about three times the size of the database.
+- **The current compose file mounts the old volume writable**, so its
+  PostgreSQL 16 files are removed too once a move is verified - by the first
+  start, or by the start after `scripts/migrate-database.sh`. Every verified
+  move leaves a record, and only a move with that record has its old files
+  removed: a PostgreSQL 16 volume attached later is never removed on a guess.
+  A compose file from 0.24 to 0.49 mounts it read-only, where nothing may
+  remove it; the database's log says what to do at each start.
 - The image keeps the PostgreSQL 16 programs for this move (Alpine's package,
   no known vulnerability, never run once moved); a later release, announced,
   removes them.

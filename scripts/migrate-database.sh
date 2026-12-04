@@ -141,6 +141,9 @@ if [ "$OLD_COUNTS" != "$NEW_COUNTS" ]; then
     fail "the row counts differ (above); the new volume $NEW_VOLUME should be removed before trying again"
 fi
 echo "$(printf '%s\n' "$NEW_COUNTS" | wc -l | tr -d ' ') tables, every row count identical."
+# The record of a verified move: the next start removes the PostgreSQL 16 files
+# when the old volume is mounted writable (the compose file of 0.50 on)
+docker exec "$NEW_NAME" sh -c 'date -u > /var/lib/postgresql/rf-moved-from-pg16'
 docker rm -f "$NEW_NAME" >/dev/null
 
 say "6. Starting RouterFleet on PostgreSQL 18"
@@ -159,13 +162,15 @@ cat <<EOT
 
 Done. RouterFleet runs on PostgreSQL 18.
 
-Kept, untouched: the old database (volume $OLD_VOLUME), the export $DUMP and
-the roles $ROLES (password hashes of other roles - delete it with the export).
-The way back: the previous compose file, then docker compose up -d.
+The old database (volume $OLD_VOLUME): with the compose file of 0.50 on, its
+files were removed at this start, the move being verified; with an older one
+(mounted read-only) they are kept until the volume is mounted writable.
+Kept on this host: the export $DUMP - the way back, as a backup - and the roles
+$ROLES (password hashes of other roles - delete it with the export).
 
-When the new database has served you well:
-  - remove the line "- postgres_data:/var/lib/postgresql-legacy:ro" from the compose file
+Afterwards:
+  - remove the line "- postgres_data:/var/lib/postgresql-legacy" from the compose file
     and "postgres_data:" from its volumes, then: docker compose up -d
   - docker volume rm $OLD_VOLUME
-  - delete $DUMP (it holds the whole database, passwords encrypted)
+  - delete $DUMP once you no longer need it (it holds the whole database, passwords encrypted)
 EOT

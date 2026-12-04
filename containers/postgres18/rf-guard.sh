@@ -90,6 +90,14 @@ if awk -v m="$old" '$5 == m { found = 1 } END { exit !found }' /proc/self/mounti
     exec docker-entrypoint.sh "$@"
 fi
 
+# The PostgreSQL 16 names, from the shared list (rf-pg16-names)
+remove_pg16() {
+    grep -v '^#' /usr/local/share/rf-pg16-names | while read -r name; do
+        [ -n "$name" ] && rm -rf "${1:?}/$name"
+    done
+}
+writable() { ( : > "$1/.rf-write-test" ) 2>/dev/null && rm -f "$1/.rf-write-test"; }
+
 if [ -e "$marker" ]; then
     say "the move of the PostgreSQL 16 database did not complete, so this database is not"
     say "started. The old database was not changed. To try again: docker compose down,"
@@ -121,5 +129,31 @@ if [ ! -s "$data/PG_VERSION" ] && [ -s "$legacy/PG_VERSION" ] && [ "${RF_MIGRATI
     chown -R postgres:postgres "$copy"
     chmod 700 "$copy"
     export RF_AUTO_MIGRATION=1
+    # Mounted writable (the compose file of 0.50 on): handed to PostgreSQL 18's
+    # user, so the move removes the PostgreSQL 16 files once it is verified
+    if writable "$legacy"; then
+        chown -R postgres:postgres "$legacy"
+        export RF_OLD_LAYOUT="$legacy"
+    fi
+elif [ -s "$data/PG_VERSION" ] && [ -s "$legacy/PG_VERSION" ]; then
+    # PostgreSQL 16 files beside a PostgreSQL 18 database. Removed only with the
+    # record a verified move leaves (rf-moved-from-pg16, since 0.50) - never on
+    # a guess: an old volume attached later was never moved
+    if [ ! -e "$root/rf-moved-from-pg16" ]; then
+        say "a PostgreSQL 16 database is mounted beside this PostgreSQL 18 database, with no"
+        say "record that it was moved here (moves before 0.50 left none). It is left as it"
+        say "is. Once sure it was moved: remove the line '- postgres_data:/var/lib/postgresql-legacy'"
+        say "from the compose file, docker compose up -d, then docker volume rm <project>_postgres_data."
+    elif writable "$legacy"; then
+        remove_pg16 "$legacy"
+        rm -f "$root/rf-moved-from-pg16"
+        say "the PostgreSQL 16 database, moved and verified before, was removed from the old volume."
+    else
+        say "the PostgreSQL 16 database was moved already; its files are still in the old"
+        say "volume, mounted read-only. To remove them: take the current compose file (it"
+        say "mounts the volume writable, and they are removed at the next start), or remove"
+        say "the line '- postgres_data:/var/lib/postgresql-legacy:ro' from the compose file,"
+        say "docker compose up -d, then docker volume rm <project>_postgres_data."
+    fi
 fi
 exec docker-entrypoint.sh "$@"
