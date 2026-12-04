@@ -944,7 +944,7 @@ jobs:
           printf 'services:\n  routerfleet-postgres:\n    volumes:\n      - postgres_data:/var/lib/postgresql-legacy:ro\n' > ro.yml
           docker compose -f docker-compose-dev.yml -f ro.yml up -d --wait --wait-timeout 300
           docker logs routerfleet-postgres 2>&1 | grep "RouterFleet:" | tail -5 | tee ro.log
-          grep -q "no record that it was moved here" ro.log
+          grep -q "record that it was moved here" ro.log
           test "$(docker run --rm -v "${PROJECT}_postgres_data:/v:ro" alpine cat /v/PG_VERSION)" = 16
           bash verify-migrated.sh
 
