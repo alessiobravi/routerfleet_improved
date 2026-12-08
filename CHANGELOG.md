@@ -13,6 +13,27 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.50.1] - 2026-12-08
+
+### Security
+- Python dependencies to their newest releases: cryptography 51.0.1 (fixes two
+  regressions of 51.0.0; RouterFleet's keys and tokens were not affected), idna
+  3.21, uvicorn 0.56.0.
+- Browser libraries: AdminLTE 4.10.5, Chart.js 4.6.3 (each checked against the
+  SHA-512 npm publishes).
+- **Alpine 3.25** for the scheduler image (was 3.24), and for the application
+  and monitoring images through their Python 3.15 base.
+- **The database image stays on Alpine 3.24, pinned**: Alpine 3.25 no longer
+  has the PostgreSQL 16 package the automatic move to PostgreSQL 18 needs, and
+  following the newest Alpine would have broken the image. 3.24 is supported
+  and receives security updates; the image moves on when the PostgreSQL 16
+  programs are removed. A test keeps the pin.
+- Not updated on purpose: **diff2html** stays at 3.5.0 - it published 22
+  releases in three days; it is updated once its releases have settled.
+- Already the newest: Django 6.1.4, Python 3.15.2, nginx 1.31.10, PostgreSQL
+  18.7, Go 1.27.4, gosu 1.20, every other browser library, Trivy 0.77.0 and
+  every GitHub Action.
+
 ## [0.50.0] - 2026-12-03
 
 ### Security

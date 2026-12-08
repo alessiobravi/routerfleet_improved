@@ -8,7 +8,7 @@ are not used to install anything.
 
 | Library | Version | Licence | Served from |
 |---|---|---|---|
-| admin-lte | 4.10.4 | MIT | `static_files/vendor/adminlte-4.10.4/` (its stylesheet includes Bootstrap's) |
+| admin-lte | 4.10.5 | MIT | `static_files/vendor/adminlte-4.10.5/` (its stylesheet includes Bootstrap's) |
 | bootstrap | 5.3.9 | MIT | `static_files/vendor/bootstrap-5.3.9/` |
 | @popperjs/core | 2.11.8 | MIT | inside `bootstrap.bundle.min.js` |
 | datatables.net | 3.1.6 | MIT | `static_files/vendor/datatables-3.1.6/` |
@@ -19,7 +19,7 @@ are not used to install anything.
 | overlayscrollbars | 2.17.1 | MIT | `static_files/vendor/overlayscrollbars-2.17.1/` (the sidebar) |
 | @fortawesome/fontawesome-free | 7.3.1 | (CC-BY-4.0 AND OFL-1.1 AND MIT) | `static_files/vendor/fontawesome-7.3.1/` |
 | diff2html | 3.5.0 | MIT | `static_files/plugins/diff2html/` |
-| chart.js | 4.6.2 | MIT | `static_files/vendor/chart.js-4.6.2/` |
+| chart.js | 4.6.3 | MIT | `static_files/vendor/chart.js-4.6.3/` |
 | @xterm/xterm | 6.0.0 | MIT | `static_files/vendor/xterm-6.0.0/` (the device console) |
 | @xterm/addon-fit | 0.11.0 | MIT | `static_files/vendor/xterm-6.0.0/addon-fit.js` |
 | Source Sans Pro (font) | 3.006R | OFL-1.1 | `static_files/fonts/source-sans-pro/` |

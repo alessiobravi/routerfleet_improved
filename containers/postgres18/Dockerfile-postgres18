@@ -24,7 +24,10 @@ RUN go get golang.org/x/sys@latest github.com/moby/sys/user@latest \
     && go mod tidy \
     && GOOS="${TARGETOS}" GOARCH="${TARGETARCH}" go build -trimpath -ldflags="-s -w" -o /out/gosu .
 
-FROM postgres:18-alpine
+# Alpine 3.24, pinned: 3.25 has no postgresql16 package, which the move of a
+# PostgreSQL 16 database needs (below). Moves to the newest Alpine when the
+# PostgreSQL 16 programs are removed (announced in a release's notes).
+FROM postgres:18-alpine3.24
 RUN apk upgrade --no-cache
 COPY --from=gosu /out/gosu /usr/local/bin/gosu
 # The same check the official image runs after installing it

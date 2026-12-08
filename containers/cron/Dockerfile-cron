@@ -1,7 +1,7 @@
 # Pinned, not :latest - two builds of the same commit must not ship different
 # userlands. The scheduler is the piece that has to keep working untouched for
 # months at a time.
-FROM alpine:3.24
+FROM alpine:3.25
 
 # cron + curl are all this container needs: it calls the application's /cron/
 # endpoints on a schedule and does nothing else. It has no Docker access and

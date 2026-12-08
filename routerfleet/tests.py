@@ -333,9 +333,9 @@ class NoThirdPartyAssetsTests(TestCase):
         for face in ('Light', 'Regular', 'It', 'Bold'):
             self.assertIn(f'SourceSansPro-{face}.woff2', css)
             self.assertEqual((font / f'SourceSansPro-{face}.woff2').read_bytes()[:4], b'wOF2')
-        chart = root / 'vendor' / 'chart.js-4.6.2'
+        chart = root / 'vendor' / 'chart.js-4.6.3'
         self.assertIn('MIT', (chart / 'LICENSE.md').read_text(encoding='utf-8'))
-        self.assertIn('Chart.js v4.6.2', (chart / 'chart.umd.min.js').read_text(encoding='utf-8')[:200])
+        self.assertIn('Chart.js v4.6.3', (chart / 'chart.umd.min.js').read_text(encoding='utf-8')[:200])
 
 
 class SecurityHeaderTests(TestCase):
@@ -353,7 +353,7 @@ class BrowserLibraryManifestTests(TestCase):
 
     HEADERS = {
         # npm name: (file, pattern that reads the version from its header)
-        'admin-lte': ('vendor/adminlte-4.10.4/adminlte.min.js', r'AdminLTE v([0-9.]+)'),
+        'admin-lte': ('vendor/adminlte-4.10.5/adminlte.min.js', r'AdminLTE v([0-9.]+)'),
         'bootstrap': ('vendor/bootstrap-5.3.9/bootstrap.bundle.min.js', r'Bootstrap v([0-9.]+)'),
         'datatables.net': ('vendor/datatables-3.1.6/dataTables.min.js', r'DataTables ([0-9.]+)'),
         'datatables.net-responsive': ('vendor/datatables-3.1.6/dataTables.responsive.min.js', r'Responsive ([0-9.]+) for'),
@@ -361,7 +361,7 @@ class BrowserLibraryManifestTests(TestCase):
         'tom-select': ('vendor/tom-select-2.7.0/tom-select.complete.min.js', r'Tom Select v([0-9.]+)'),
         'overlayscrollbars': ('vendor/overlayscrollbars-2.17.1/overlayscrollbars.browser.es6.min.js', r'Version: ([0-9.]+)'),
         '@fortawesome/fontawesome-free': ('vendor/fontawesome-7.3.1/css/all.min.css', r'Font Awesome Free ([0-9.]+)'),
-        'chart.js': ('vendor/chart.js-4.6.2/chart.umd.min.js', r'Chart\.js v([0-9.]+)'),
+        'chart.js': ('vendor/chart.js-4.6.3/chart.umd.min.js', r'Chart\.js v([0-9.]+)'),
     }
     # Files without a version header: the files of the listed release, by digest
     DIGESTS = {

@@ -470,6 +470,9 @@ class FirstUpdateGuidanceTests(TestCase):
         self.assertIn('cp -a', current, 'the current compose file')
         dockerfile = (root / 'Dockerfile-postgres18').read_text()
         self.assertIn('apk add --no-cache postgresql16', dockerfile)
+        # The PostgreSQL 16 programs come from Alpine's package: the base must be an
+        # Alpine release that still has it (3.25 has not)
+        self.assertIn('FROM postgres:18-alpine3.24', dockerfile)
         self.assertIn('/docker-entrypoint-initdb.d/', dockerfile)
         move = (root / 'rf-migrate-initdb.sh').read_text()
         for check in ('[ "$old_counts" = "$new_counts" ]', '[ "$old_roles" =', 'datlocprovider', 'rm -f "$marker"'):
