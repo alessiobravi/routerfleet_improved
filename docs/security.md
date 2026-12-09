@@ -509,9 +509,9 @@ How the images stay clean:
   the same rule as RouterFleet's own images: no critical or high
   vulnerability. Its databases use PostgreSQL's built-in `C.UTF-8` ordering, so
   text ordering never depends on the C library. The Debian-based PostgreSQL 16
-  image is no longer built (0.50): installations on a compose file from before
-  0.24 pull the PostgreSQL 18 image under its old name, which moves their
-  database by export and re-import on the first start
+  image is no longer built (0.50), and the PostgreSQL 18 image carries no
+  PostgreSQL 16 at all (0.51): a database still on it is moved by export and
+  re-import with `scripts/migrate-database.sh`
   ([Upgrading](upgrading.md#moving-to-postgresql-18)).
 - **Browser libraries** are listed with their exact versions in
   `third_party/browser-libraries/` so the scan can check them; a test keeps that

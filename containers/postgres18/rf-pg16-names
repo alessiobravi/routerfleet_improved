@@ -1,6 +1,6 @@
 # The names a PostgreSQL 16 data folder holds: the only names RouterFleet ever
-# removes once a move to PostgreSQL 18 is verified (rf-guard.sh,
-# rf-migrate-initdb.sh). Anything else in the folder is left where it is.
+# removes once a move to PostgreSQL 18 is verified (rf-guard.sh). Anything
+# else in the folder is left where it is.
 PG_VERSION
 base
 global

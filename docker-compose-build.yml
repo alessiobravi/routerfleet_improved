@@ -29,7 +29,7 @@ services:
       dockerfile: Dockerfile-postgres18
 
   # The same PostgreSQL 18 image under the name compose files from before 0.24
-  # pull: it moves their PostgreSQL 16 database by itself on the first start
+  # pull (a database still on PostgreSQL 16 is moved with the script)
   routerfleet-postgres-before-0-24:
     image: ghcr.io/alessiobravi/routerfleet-postgres:latest
     build:

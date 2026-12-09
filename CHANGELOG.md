@@ -13,6 +13,36 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.51.0] - 2026-12-09
+
+### Security
+- **No PostgreSQL 16 left in the database image.** Its programs were kept only
+  for the automatic move to PostgreSQL 18 (0.28 to 0.50); they are removed, and
+  the image follows the newest Alpine again (3.25). Every image has no known
+  vulnerability.
+- **diff2html 3.8.13** (was 3.5.0, held back in 0.50.1 after 22 releases in
+  three days). Checked before taking it: every release built and signed by the
+  project's own CI (npm provenance), no install hooks, the same dependencies,
+  and the file served gained no network, cookie or storage access and no
+  dynamic code.
+
+### Changed
+- **A database still on PostgreSQL 16 is never opened by the image now.** On
+  any compose file of RouterFleet Improved, from before 0.24 on, it keeps the
+  database container from starting - nothing is changed - and the log gives the
+  steps: the current compose file, then `scripts/migrate-database.sh`, which
+  reads the old database with the official `postgres:16` image, moves it by
+  export and re-import, compares every table and role, and records the move;
+  the first start on PostgreSQL 18 then removes the PostgreSQL 16 files. Take a
+  backup first. Databases already moved (by 0.28 to 0.50 or by the script) are
+  not concerned - including those 0.50 moved inside a compose file from before
+  0.24, which keep running from `pg18/`.
+- `RF_AUTO_MIGRATE` is gone: moving is always the script's job now.
+- CI tests the compose file of 0.23 end to end: a new installation and a
+  database moved by 0.50 run from `pg18/`; a PostgreSQL 16 database with data
+  is not opened and its files stay untouched; the steps the log gives move it,
+  every value intact, and empty the old volume.
+
 ## [0.50.1] - 2026-12-08
 
 ### Security

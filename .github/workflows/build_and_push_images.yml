@@ -829,14 +829,17 @@ jobs:
           docker run --rm -v "${PROJECT}_postgres_data:/v:ro" -v "$PWD:/out" alpine \
             tar -C /v --numeric-owner -czf /out/pg16-volume.tgz .
 
-      - name: With RF_AUTO_MIGRATE=0 the new database waits for the script
+      - name: The new database never opens PostgreSQL 16 - it waits for the script
         run: |
           set -o pipefail
-          if docker compose -f docker-compose-dev.yml run --rm -T --no-deps -e RF_AUTO_MIGRATE=0 routerfleet-postgres 2>&1 | tee guard.log; then
+          if docker compose -f docker-compose-dev.yml run --rm -T --no-deps routerfleet-postgres 2>&1 | tee guard.log; then
             echo "the database started instead of waiting"; exit 1
           fi
-          grep -q "still to be moved to PostgreSQL 18" guard.log
+          grep -q "It is not opened or changed." guard.log
           grep -q "mkdir -p scripts" guard.log
+          set -a; . ./.env; set +a
+          PROJECT="$(docker compose -f docker-compose-dev.yml config --format json | jq -r .name)"
+          test "$(docker run --rm -v "${PROJECT}_postgres_data:/v:ro" alpine cat /v/PG_VERSION)" = 16
 
       - name: The checks of a migrated database, written once for both ways
         run: |
@@ -872,31 +875,6 @@ jobs:
             -Atc "SELECT count(*) >= 0 FROM pg_ls_waldir()" | grep -qx t
           echo "monitoring role verified"
           VERIFY
-
-      - name: The automatic way - docker compose up moves the database by itself
-        run: |
-          set -eu
-          docker compose -f docker-compose-dev.yml up -d --wait --wait-timeout 600
-          docker logs routerfleet-postgres 2>&1 | tee auto.log | grep "RouterFleet:"
-          grep -q "every row count identical" auto.log
-          bash verify-migrated.sh
-          # Verified, so the PostgreSQL 16 files are gone from the old volume
-          grep -q "The PostgreSQL 16 files were removed" auto.log
-          set -a; . ./.env; set +a
-          PROJECT="$(docker compose -f docker-compose-dev.yml config --format json | jq -r .name)"
-          docker run --rm -v "${PROJECT}_postgres_data:/old:ro" alpine sh -c 'ls -la /old; test ! -e /old/PG_VERSION && test ! -e /old/base'
-
-      - name: Back to before the move, for the script
-        run: |
-          set -eu
-          set -a; . ./.env; set +a
-          PROJECT="$(docker compose -f docker-compose-dev.yml config --format json | jq -r .name)"
-          docker compose -f docker-compose-dev.yml down
-          docker volume rm "${PROJECT}_postgres18_data" "${PROJECT}_postgres_data"
-          docker volume create "${PROJECT}_postgres_data" >/dev/null
-          docker run --rm -v "${PROJECT}_postgres_data:/v" -v "$PWD:/in:ro" alpine \
-            tar -C /v --numeric-owner -xzpf /in/pg16-volume.tgz
-          test "$(docker run --rm -v "${PROJECT}_postgres_data:/v:ro" alpine cat /v/PG_VERSION)" = 16
 
       - name: The script refuses a web port another program holds, before changing anything
         run: |
@@ -952,10 +930,10 @@ jobs:
         if: always()
         run: docker compose -f docker-compose-dev.yml ps -a && docker compose -f docker-compose-dev.yml logs --tail 60
 
-  # An installation still on the compose file of 0.23 - PostgreSQL 16 with real
-  # data - updated the plain way: the new image under the name it pulls, then
-  # up. Its database moves to PostgreSQL 18 by itself, the PostgreSQL 16 files
-  # are removed once the move is verified, and RouterFleet runs on it.
+  # The compose file of 0.23 with the image published under the name it pulls:
+  # a database moved by 0.50 (or a new one) runs from pg18/; a PostgreSQL 16
+  # database with real data is not opened, and the steps the log gives - the
+  # current compose file and the script - move it, every value intact.
   update-from-0-23:
     needs: test
     runs-on: ubuntu-latest
@@ -998,6 +976,19 @@ jobs:
               .github/fixtures/docker-compose-0.23.yml > old-compose.yml
           grep -n 'image:' old-compose.yml
 
+      - name: A new installation, or one moved by 0.50, runs PostgreSQL 18 in pg18/
+        env:
+          RF_DB_IMAGE: routerfleet-dev/routerfleet-postgres18:local
+        run: |
+          set -eu
+          docker compose -p rf-layout -f old-compose.yml up -d routerfleet-postgres
+          for _ in $(seq 1 60); do docker exec routerfleet-postgres pg_isready -h 127.0.0.1 -U routerfleet -d routerfleet && break; sleep 2; done
+          test "$(docker exec routerfleet-postgres cat /var/lib/postgresql/data/pg18/PG_VERSION)" = 18
+          docker restart routerfleet-postgres
+          for _ in $(seq 1 30); do docker exec routerfleet-postgres pg_isready -h 127.0.0.1 -U routerfleet -d routerfleet && break; sleep 2; done
+          docker exec routerfleet-postgres pg_isready -h 127.0.0.1 -U routerfleet -d routerfleet
+          docker compose -p rf-layout -f old-compose.yml down -v
+
       - name: The installation as it was - PostgreSQL 16, with data
         env:
           RF_DB_IMAGE: postgres:16
@@ -1015,29 +1006,28 @@ jobs:
           test "$(docker exec routerfleet-postgres cat /var/lib/postgresql/data/PG_VERSION)" = 16
           docker compose -f old-compose.yml down
 
-      - name: The update - docker compose up with the new image
+      - name: The update - the database does not open PostgreSQL 16, and says what to do
         env:
           RF_DB_IMAGE: routerfleet-dev/routerfleet-postgres18:local
         run: |
           set -eu
-          docker compose -f old-compose.yml up -d
-          # The application waits, restarting, while the database moves
-          for _ in $(seq 1 90); do
-            [ "$(docker inspect -f '{{.State.Health.Status}}' routerfleet 2>/dev/null)" = healthy ] && break
-            sleep 10
-          done
-          docker logs routerfleet-postgres 2>&1 | grep "RouterFleet:" | tee move.log
-          grep -q "every row count identical" move.log
-          grep -q "The PostgreSQL 16 files were removed" move.log
-          [ "$(docker inspect -f '{{.State.Health.Status}}' routerfleet)" = healthy ]
+          docker compose -f old-compose.yml up -d routerfleet-postgres || true
+          sleep 15
+          docker logs routerfleet-postgres 2>&1 | grep "RouterFleet:" | tee refused.log
+          grep -q "It is not opened or changed." refused.log
+          grep -q "migrate-database.sh" refused.log
+          PROJECT="$(docker compose -f old-compose.yml config --format json | jq -r .name)"
+          docker compose -f old-compose.yml down
+          docker run --rm -v "${PROJECT}_postgres_data:/v:ro" alpine sh -c 'test "$(cat /v/PG_VERSION)" = 16 && test ! -e /v/pg18'
 
-      - name: The moved database - every value, PostgreSQL 18, the old files gone
+      - name: The steps it gives - the current compose file and the script
         env:
-          RF_DB_IMAGE: routerfleet-dev/routerfleet-postgres18:local
+          RF_LEGACY_IMAGE: postgres:16
         run: |
           set -eu
-          verify() {
-            docker exec -e RF_TEST_DEVICE_PW routerfleet python manage.py shell -c "
+          ./scripts/migrate-database.sh -f docker-compose-dev.yml
+          docker compose -f docker-compose-dev.yml up -d --wait --wait-timeout 420
+          docker exec -e RF_TEST_DEVICE_PW routerfleet python manage.py shell -c "
           import os
           from django.db import connection
           from router_manager.models import Router
@@ -1048,21 +1038,11 @@ jobs:
           with connection.cursor() as cursor:
               cursor.execute('SHOW server_version_num')
               assert int(cursor.fetchone()[0]) >= 180000, 'PostgreSQL 18'
-              cursor.execute('SELECT datlocprovider FROM pg_database WHERE datname = current_database()')
-              assert cursor.fetchone()[0] == 'b', 'built-in ordering'
           print('moved database verified')"
-          }
-          verify
-          PROJECT="$(docker compose -f old-compose.yml config --format json | jq -r .name)"
-          docker run --rm -v "${PROJECT}_postgres_data:/v:ro" --entrypoint sh routerfleet-dev/routerfleet-postgres18:local -c '
-            ls -la /v
-            test ! -e /v/PG_VERSION && test ! -e /v/base && test ! -e /v/global && test ! -e /v/.rf-move
-            test "$(cat /v/pg18/PG_VERSION)" = 18'
-          # The next start runs PostgreSQL 18 from the volume directly
-          docker restart routerfleet-postgres
-          for _ in $(seq 1 30); do docker exec routerfleet-postgres pg_isready -h 127.0.0.1 -U routerfleet -d routerfleet && break; sleep 2; done
-          test "$(docker logs routerfleet-postgres 2>&1 | grep -c 'moving the PostgreSQL 16 database')" = 1
-          verify
+          # Verified and recorded: the PostgreSQL 16 files are gone from the old volume
+          docker logs routerfleet-postgres 2>&1 | grep -q "moved and verified before, was removed"
+          PROJECT="$(docker compose -f docker-compose-dev.yml config --format json | jq -r .name)"
+          docker run --rm -v "${PROJECT}_postgres_data:/v:ro" alpine sh -c 'test ! -e /v/PG_VERSION && test ! -e /v/base'
           curl -fsSk -o /dev/null https://localhost/accounts/login/
 
       - name: Logs
@@ -1103,8 +1083,8 @@ jobs:
             context: ./containers/postgres18
             file: ./containers/postgres18/Dockerfile-postgres18
             title: RouterFleet Improved database (PostgreSQL 18)
-          # The name compose files before 0.24 pull: the same PostgreSQL 18 image,
-          # which moves their PostgreSQL 16 database by itself on the first start
+          # The name compose files before 0.24 pull: the same PostgreSQL 18 image
+          # (a database still on PostgreSQL 16 is moved with the script)
           - image: routerfleet-postgres
             context: ./containers/postgres18
             file: ./containers/postgres18/Dockerfile-postgres18

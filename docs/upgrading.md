@@ -157,98 +157,54 @@ ordering**, so how text sorts no longer depends on the operating system's C
 library: a later change of base image can never leave indexes ordered the old
 way.
 
-### A compose file from before 0.24: moved by the update itself (0.50)
+### A database still on PostgreSQL 16: the script moves it
+
+Releases 0.28 to 0.50 moved a PostgreSQL 16 database by themselves on the first
+start. From 0.51 the image no longer carries PostgreSQL 16, so it never opens
+one: **a database not moved yet keeps the database container from starting -
+nothing is changed - and its log gives the steps below.** It applies to every
+compose file of RouterFleet Improved, from before 0.24 on. A database already
+moved (by 0.28 to 0.50, or by the script) is not concerned.
 
 **Take a backup first** (`pg_dump`, see the top of this page): once the move is
-verified, the PostgreSQL 16 files are removed.
-
-From 0.50 the image a compose file from before 0.24 pulls,
-`routerfleet-postgres`, is the PostgreSQL 18 image too - the PostgreSQL 16
-image, which carried hundreds of vulnerabilities Debian has not fixed, is no
-longer built. Nothing to change: the usual update moves the database.
+verified, the PostgreSQL 16 files are removed. Then, in the folder of the
+compose file:
 
 ```bash
-docker compose pull && docker compose up -d
-```
-
-At its first start the database finds the PostgreSQL 16 database in its volume
-and moves it the same way as below - a copy, export and re-import, every table
-and role compared - into a new PostgreSQL 18 database in `pg18/`, inside the
-same volume. Once the move is verified, **the PostgreSQL 16 files are removed**
-and only PostgreSQL 18 remains; every later start runs it directly. It needs
-free space about three times the size of the database, and a few minutes on a
-large one (`docker compose logs -f routerfleet-postgres` shows it). Meanwhile
-RouterFleet restarts until the database answers; on a large database
-`docker compose up` may report the database as not healthy yet - wait for the
-log to say `moved`, then run `docker compose up -d` again.
-
-If anything differs or fails, the database does not start, its log says why,
-and **the PostgreSQL 16 files stay untouched**. To try again:
-`docker compose run --rm --no-deps --entrypoint sh routerfleet-postgres -c 'rm -rf /var/lib/postgresql/data/pg18 /var/lib/postgresql/data/.rf-move'`,
-then `docker compose up -d`. To go back meanwhile, set
-`image: postgres:16` for `routerfleet-postgres` in the compose file - the same
-PostgreSQL 16 on the same Debian base - and `docker compose up -d`.
-
-The image still carries the PostgreSQL 16 programs for this move (Alpine's
-package, no known vulnerability, never run once moved); a later release,
-announced in its notes, removes them - an installation not yet moved by then
-updates to an earlier release first.
-
-### Or take the current compose file
-
-**Taking the current compose file moves the database by itself** (from 0.28):
-
-```bash
-# In the folder of the compose file
-cp docker-compose.yml docker-compose.yml.pg16        # the way back
+# 1. The current compose file: it keeps the PostgreSQL 16 volume as the old one
+cp docker-compose.yml docker-compose.yml.before        # the way back
 wget -O docker-compose.yml https://raw.githubusercontent.com/alessiobravi/routerfleet_improved/main/docker-compose.yml
-docker compose pull && docker compose up -d
-```
-
-**Changed the ports in your old compose file** (another web server on 80 or
-443)? The current compose file reads them from `.env`: add `HTTP_PORT` and
-`HTTPS_PORT` there first ([Ports](installation.md#ports)).
-
-**Take a backup first** (`pg_dump`, see the top of this page). At its first
-start the new database finds the old one beside it and moves it by **export
-and re-import**, never by reusing the old
-files - the only safe way across a major version and a different C library.
-It copies the old files to a working folder, opens the copy with PostgreSQL 16
-(carried in the image for this), counts the rows of every table, exports the
-database and its other roles - such as the [Zabbix kit's](zabbix.md)
-monitoring role, with their password hashes (PostgreSQL never stores a
-password itself) - imports both, counts again and compares every table and the
-roles, and checks the built-in ordering. Only then does it start, and
-RouterFleet with it; the working copy is removed. It needs free disk space
-about three times the size of the database, and a few minutes on a large one
-(`docker compose logs -f routerfleet-postgres` shows it). **Once the move is
-verified, the PostgreSQL 16 files are removed from the old volume**
-(`postgres_data`); until then it is never changed.
-
-If anything differs or fails, the database does not start - never on part of
-the data - its log says why, and the old files stay untouched. To try again: `docker compose down`,
-`docker volume rm <project>_postgres18_data`, `docker compose up -d`. A
-database edited by hand (extensions, for example) may need the import adapted.
-
-**At a moment you choose instead**: set `RF_AUTO_MIGRATE=0` in the
-`environment:` of `routerfleet-postgres`; the database then waits, and its log
-lists the commands of the script, which does the same with the export and the
-roles file kept next to the compose file:
-
-```bash
+# 2. The script
 mkdir -p scripts && wget -O scripts/migrate-database.sh \
   https://raw.githubusercontent.com/alessiobravi/routerfleet_improved/main/scripts/migrate-database.sh
 chmod +x scripts/migrate-database.sh
 ./scripts/migrate-database.sh
 ```
 
-The script checks the web ports before it changes anything, and stops
-RouterFleet only for the move.
+**Changed the ports in your old compose file** (another web server on 80 or
+443)? The current compose file reads them from `.env`: add `HTTP_PORT` and
+`HTTPS_PORT` there first ([Ports](installation.md#ports)). The script checks
+the web ports before it changes anything, and stops RouterFleet only for the
+move.
 
-**The way back**, once the move is done: the backup you took (or the script's
-export). Before it - if the move stopped - `docker compose down`, put
-`docker-compose.yml.pg16` back, `docker compose up -d`: the old database is
-exactly as it was.
+The script moves the database by **export and re-import**, never by reusing
+the old files - the only safe way across a major version and a different C
+library. It reads the old database with the official `postgres:16` image,
+counts the rows of every table, exports the database and its other roles - such
+as the [Zabbix kit's](zabbix.md) monitoring role, with their password hashes
+(PostgreSQL never stores a password itself) - imports both into PostgreSQL 18,
+counts again and compares every table and the roles, and checks the built-in
+ordering. It keeps the export and the roles file next to the compose file.
+Once every table matched it records the move, and **RouterFleet's first start
+on PostgreSQL 18 removes the PostgreSQL 16 files from the old volume**
+(`postgres_data`). If anything differs, it stops, says why, and the old
+database stays exactly as it was. A database edited by hand (extensions, for
+example) may need the import adapted.
+
+**The way back**, once the move is done: the backup you took, or the script's
+export. Before it, or if the move stopped: `docker compose down`, put
+`docker-compose.yml.before` back, and set `image: postgres:16` for
+`routerfleet-postgres` (the same PostgreSQL 16), then `docker compose up -d`.
 
 **Afterwards**: the old volume is empty. Remove the line
 `- postgres_data:/var/lib/postgresql-legacy` and the `postgres_data:` volume
@@ -260,8 +216,9 @@ encrypted; the roles file holds the password hashes of other roles).
 
 **A compose file from 0.24 to 0.49** mounts the old volume read-only
 (`postgres_data:/var/lib/postgresql-legacy:ro`), so nothing inside the
-containers may remove it. A move made by 0.50 or later leaves a record: take
-the current compose file and the next start removes the PostgreSQL 16 files.
+containers may remove it. A move made by 0.50 or later (or by the script)
+leaves a record: take the current compose file and the next start removes the
+PostgreSQL 16 files.
 A move made by an earlier release left none - the database will not remove
 files it can not prove were moved; its log says so at each start - remove the
 line and the volume as above.
@@ -272,7 +229,8 @@ are not affected.
 **Coming from RouterFleet or RouterFleet Extended**, whose compose file runs the
 official `postgres:16`: that keeps working as it is - the image comes from
 Docker Hub, so no update of RouterFleet Improved changes it. Take the current
-compose file of RouterFleet Improved to move to PostgreSQL 18 (above).
+compose file of RouterFleet Improved and run the script to move to PostgreSQL
+18 (above).
 
 ## What you may notice after upgrading
 

@@ -451,53 +451,44 @@ class FirstUpdateGuidanceTests(TestCase):
         root = pathlib.Path(__file__).resolve().parent.parent
         guard = (root / 'containers/postgres18/rf-guard.sh').read_text()
         for line in ('mkdir -p scripts', 'wget -O scripts/migrate-database.sh', 'chmod +x scripts/migrate-database.sh',
-                     './scripts/migrate-database.sh', 'HTTP_PORT and HTTPS_PORT', 'still to be moved to PostgreSQL 18'):
+                     './scripts/migrate-database.sh', 'HTTP_PORT and HTTPS_PORT', 'It is not opened or changed.'):
             self.assertIn(line, guard)
         script = (root / 'scripts/migrate-database.sh').read_text()
         self.assertLess(script.index('port_taken "$port"'), script.index('say "2. Stopping RouterFleet"'),
                         'the ports are checked before anything is stopped')
         self.assertIn('The database IS moved', script)
 
-    def test_the_first_start_moves_the_database_by_itself(self):
+    def test_a_postgresql_16_database_is_never_opened_here(self):
         import pathlib
         root = pathlib.Path(__file__).resolve().parent.parent / 'containers/postgres18'
         guard = (root / 'rf-guard.sh').read_text()
-        self.assertIn('RF_AUTO_MIGRATE:-1', guard, 'automatic unless switched off')
-        self.assertIn('rf-migration-incomplete', guard, 'a move that did not finish keeps it from starting')
-        # Both ways in check for a move that did not finish before copying anything
-        old_layout, current = guard.split('\nif [ -e "$marker" ]', 1)
-        self.assertLess(old_layout.index('rf-migration-incomplete'), old_layout.index('cp -a'), 'compose before 0.24')
-        self.assertIn('cp -a', current, 'the current compose file')
         dockerfile = (root / 'Dockerfile-postgres18').read_text()
-        self.assertIn('apk add --no-cache postgresql16', dockerfile)
-        # The PostgreSQL 16 programs come from Alpine's package: the base must be an
-        # Alpine release that still has it (3.25 has not)
-        self.assertIn('FROM postgres:18-alpine3.24', dockerfile)
-        self.assertIn('/docker-entrypoint-initdb.d/', dockerfile)
-        move = (root / 'rf-migrate-initdb.sh').read_text()
-        for check in ('[ "$old_counts" = "$new_counts" ]', '[ "$old_roles" =', 'datlocprovider', 'rm -f "$marker"'):
-            self.assertIn(check, move)
-        self.assertLess(move.index('[ "$old_counts" = "$new_counts" ]'), move.index('rm -f "$marker"'),
-                        'the marker goes only after every table matched')
-        # A compose file from before 0.24: its PostgreSQL 16 files are removed
-        # only once every table and role matched, and only PostgreSQL's names
-        removal = move.index('rm -rf "${RF_OLD_LAYOUT:?}/$name"')
-        for check in ('[ "$old_counts" = "$new_counts" ]', '[ "$old_roles" =', 'rm -f "$marker"'):
-            self.assertLess(move.index(check), removal, check)
-        self.assertIn('export PGDATA="$old/pg18"', guard, 'PostgreSQL 18 beside the old files, in the same volume')
-        # The shared list of names is the only thing ever removed, by both scripts
+        # No PostgreSQL 16 in the image (0.51): the newest Alpine, no move inside
+        self.assertIn('FROM postgres:18-alpine\n', dockerfile)
+        self.assertNotIn('postgresql16', dockerfile)
+        self.assertNotIn('docker-entrypoint-initdb.d', dockerfile)
+        self.assertFalse((root / 'rf-migrate-initdb.sh').exists())
+        self.assertNotIn('cp -a', guard, 'nothing of the old database is copied or opened')
+        # A database still on PostgreSQL 16 stops the start, in both layouts, and
+        # the log gives the script's steps
+        self.assertEqual(guard.count('script_steps\n        exit 1'), 2, 'a compose file from before 0.24')
+        self.assertEqual(guard.count('script_steps\n    exit 1'), 2, 'the current compose file')
+        self.assertIn('scripts/migrate-database.sh', guard)
+        # A compose file from before 0.24: a database moved by 0.50 runs from pg18/
+        self.assertIn('export PGDATA="$old/pg18"', guard)
+        # Beside a moved database: removed only with the record of a verified
+        # move, never on a guess, and only PostgreSQL's names; read-only, it says what to do
         names = (root / 'rf-pg16-names').read_text()
         for name in ('PG_VERSION', 'base', 'global', 'pg_wal', 'postgresql.conf'):
             self.assertIn(f'\n{name}\n', names)
         self.assertIn('COPY rf-pg16-names /usr/local/share/rf-pg16-names', dockerfile)
-        self.assertIn('/usr/local/share/rf-pg16-names', move)
-        # Beside a moved database: removed only with the record of a verified
-        # move, never on a guess; read-only, it says what to do
         cleanup = guard[guard.index('elif [ -s "$data/PG_VERSION" ] && [ -s "$legacy/PG_VERSION" ]'):]
         self.assertLess(cleanup.index('rf-moved-from-pg16'), cleanup.index('remove_pg16 "$legacy"'))
         self.assertIn('mounted read-only', cleanup)
-        self.assertIn('date -u > /var/lib/postgresql/rf-moved-from-pg16', move)
+        # The script reads PostgreSQL 16 with the official image, compares every
+        # table, and only then records the move
         script = (root.parent.parent / 'scripts/migrate-database.sh').read_text()
+        self.assertIn('LEGACY_IMAGE="${RF_LEGACY_IMAGE:-postgres:16}"', script)
         self.assertLess(script.index('[ "$OLD_COUNTS" != "$NEW_COUNTS" ]'), script.index('rf-moved-from-pg16'),
                         'the script records the move only after every table matched')
 

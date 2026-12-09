@@ -9,10 +9,10 @@ services:
     volumes:
       # PostgreSQL 18 keeps its cluster under 18/docker in this volume
       - postgres18_data:/var/lib/postgresql
-      # The PostgreSQL 16 database of earlier releases: moved into PostgreSQL 18
-      # automatically on the first start (since 0.28), and its files removed
-      # once the move is verified (0.50). The line and the then empty volume
-      # can go afterwards (docker volume rm <project>_postgres_data).
+      # The PostgreSQL 16 database of earlier releases, until moved into
+      # PostgreSQL 18 (scripts/migrate-database.sh; releases 0.28 to 0.50 did it
+      # by themselves). Its files are removed once the move is verified; the
+      # line and the then empty volume can go afterwards.
       - postgres_data:/var/lib/postgresql-legacy
     environment:
       - POSTGRES_DB=${POSTGRES_DB}
