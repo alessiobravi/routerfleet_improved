@@ -13,6 +13,14 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.51.1] - 2026-12-09
+
+### Security
+- **gosu in the database image built with Go 1.27.5** (was 1.27.4): six
+  vulnerabilities of Go's standard library, fixed in 1.27.5, were in the gosu
+  binary the image uses to drop root - the scan of 0.51.0 listed them, not yet
+  rated. The build image is pinned by digest (Alpine 3.25).
+
 ## [0.51.0] - 2026-12-09
 
 ### Security
