@@ -131,3 +131,27 @@ class StatusBarTests(HealthTestCase):
         self.assertIn('Backup disk', page)
         self.assertIn('85%', page)
         self.assertIn('how fast it fills is known after a few days', page)
+
+
+class StatusBarVerdictTests(HealthTestCase):
+    """The status bar's left side at rest: green Ready when all is well, red
+    Needs attention when the installation reports a problem - and the half-
+    minute check tells an open page when that changes."""
+
+    def test_green_when_all_is_well(self):
+        self.alive()
+        self.client.force_login(make_user(10))
+        with disk_usage(40):
+            page = self.client.get('/router/list/').content.decode()
+            self.assertEqual(self.client.get('/changes/', HTTP_X_RF_LIVE='1').json()['problems'], 0)
+        self.assertIn('class="rf-sb-live rf-ok"', page)
+        self.assertIn('data-problems="0"', page)
+        self.assertIn('<span class="rf-label">Ready</span>', page)
+
+    def test_red_when_the_installation_needs_attention(self):
+        self.client.force_login(make_user(10))
+        with disk_usage(40):                              # the scheduler never called in
+            page = self.client.get('/router/list/').content.decode()
+            self.assertEqual(self.client.get('/changes/', HTTP_X_RF_LIVE='1').json()['problems'], 1)
+        self.assertIn('class="rf-sb-live rf-bad"', page)
+        self.assertIn('<span class="rf-label">Needs attention</span>', page)

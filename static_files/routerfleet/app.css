@@ -593,6 +593,9 @@ td .rf-confirm-inline { min-width: 260px; }
 .rf-sb-live .rf-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--bs-secondary-color); flex: none; }
 .rf-sb-live.rf-live { color: #14a89a; }
 .rf-sb-live.rf-live .rf-dot { background: #14a89a; animation: rf-pulse 1.4s ease-in-out infinite; }
+.rf-sb-live.rf-ok .rf-dot { background: #1f9d55; }
+.rf-sb-live.rf-bad { color: var(--rf-bad, #c03a3a); }
+.rf-sb-live.rf-bad .rf-dot { background: var(--rf-bad, #c03a3a); }
 .rf-sb-live.rf-paused { color: #f2a93b; }
 .rf-sb-live.rf-paused .rf-dot { background: #f2a93b; }
 .rf-sb-right { display: flex; align-items: center; gap: 12px; white-space: nowrap; }

@@ -13,6 +13,17 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.52.1] - 2026-12-10
+
+### Changed
+- **The status bar says whether all is well.** Its left side was grey at rest,
+  which read like something was off. Now: **green *Ready*** when the page's
+  check of the server succeeds and the installation reports no problem; **red
+  *Needs attention*** while a warning shows beside it (a stopped scheduler, a
+  filling disk); **amber *Server not answering*** when the check failed. Teal,
+  pulsing *Live* is unchanged. It follows the check each open page makes every
+  half minute, so it changes without a reload.
+
 ## [0.52.0] - 2026-12-10
 
 ### Added

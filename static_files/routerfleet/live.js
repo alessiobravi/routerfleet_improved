@@ -32,12 +32,21 @@
 
   // The status bar's left side where the page has one (every page of the
   // application); a floating pill elsewhere
+  // At rest the status bar gives the verdict: green, all is well; red, the
+  // installation reports a problem (the warnings beside it); amber, the
+  // server did not answer the last check
+  var start = document.getElementById('rf-sb-live');
+  var problems = start ? Number(start.getAttribute('data-problems')) || 0 : 0, unreachable = false;
+  function idle(bar) {
+    bar.classList.add(unreachable ? 'rf-paused' : problems ? 'rf-bad' : 'rf-ok');
+    return unreachable ? 'Server not answering' : problems ? 'Needs attention' : 'Ready';
+  }
   function showPill(state) {
     var bar = document.getElementById('rf-sb-live');
     if (bar) {
-      bar.classList.remove('rf-live', 'rf-paused');
+      bar.classList.remove('rf-live', 'rf-paused', 'rf-ok', 'rf-bad');
       if (state) { bar.classList.add(state === 'live' ? 'rf-live' : 'rf-paused'); }
-      bar.querySelector('.rf-label').textContent = !state ? 'Ready'
+      bar.querySelector('.rf-label').textContent = !state ? idle(bar)
         : state === 'live' ? 'Live: ' + (reason() || 'updating')
         : state === 'retry' ? 'Live: reconnecting' : 'Live updates stopped - reload the page';
       return;
@@ -145,13 +154,24 @@
         return response.json();
       })
       .then(function (data) {
+        var bar = document.getElementById('rf-sb-live');
+        var verdict = (Number(data.problems) || 0) !== problems || unreachable;
+        problems = Number(data.problems) || 0;
+        unreachable = false;
+        if (verdict && bar && !bar.classList.contains('rf-live')) { showPill(null); }
         var moved = stamp !== null && data.stamp !== stamp;
         stamp = data.stamp;
         if (!moved || !document.querySelector('[data-rf-changes], [data-rf-live]')) { return; }
         refresh(true);
         document.dispatchEvent(new CustomEvent('rf:changed'));
       })
-      .catch(function () {});
+      .catch(function (error) {
+        // Not answered (a sign-out goes to the sign-in page instead): amber at rest
+        if (window.rfLeaving || String(error && error.message) === 'signed out') { return; }
+        unreachable = true;
+        var bar = document.getElementById('rf-sb-live');
+        if (bar && !bar.classList.contains('rf-live')) { showPill(null); }
+      });
   }
   setInterval(checkChanges, 30000);
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', checkChanges); } else { checkChanges(); }

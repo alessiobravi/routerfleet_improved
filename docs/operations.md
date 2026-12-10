@@ -174,6 +174,13 @@ Changes and updates say when the latest one of the week happened ("today
 Each card shows its first 10 devices and counts the rest. Each name opens the
 device - an outage its availability page.
 
+**The status bar's left side** gives the verdict at a glance: **green
+*Ready*** - all is well; **red *Needs attention*** - the installation reports a
+problem (the warnings beside it); **teal, pulsing *Live*** - something on the
+page is running and it refreshes itself; **amber** - the server did not answer
+the page's last check. It follows the check every open page makes each half
+minute, so it changes without reloading.
+
 **On every page**, the status bar shows the installation's own problems: the
 scheduler or the monitoring stopped (red), the backup disk 80% full or filling
 up within 30 days (yellow; red from 90% or within 7 days). Each opens the status

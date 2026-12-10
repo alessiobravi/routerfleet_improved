@@ -447,7 +447,9 @@ def view_changes(request):
     stamps = [model.objects.aggregate(newest=Max('updated'))['newest']
               for model in (Router, RouterInformation, RouterStatus, RouterBackup, RouterGroup, CommandJob, CommandTask)]
     newest = max(filter(None, stamps), default=None)
-    response = JsonResponse({'stamp': newest.isoformat() if newest else ''})
+    from routerfleet_tools.context import system_warnings
+    # And how many problems the installation has (the status bar's verdict)
+    response = JsonResponse({'stamp': newest.isoformat() if newest else '', 'problems': len(system_warnings())})
     response['Cache-Control'] = 'no-store'
     return response
 

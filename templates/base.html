@@ -218,9 +218,10 @@
 
     <!-- The status bar: what the page is doing (live.js), and the version -->
     <footer class="app-footer rf-statusbar">
-        <div class="rf-sb-live" id="rf-sb-live" role="status" aria-live="polite"
-             title="This page refreshes by itself while something on it is running, and stops when it is done">
-            <span class="rf-dot" aria-hidden="true"></span><span class="rf-label">Ready</span>
+        <div class="rf-sb-live {% if rf_system_warnings %}rf-bad{% else %}rf-ok{% endif %}" id="rf-sb-live" role="status" aria-live="polite"
+             data-problems="{{ rf_system_warnings|length }}"
+             title="Green: all is well. Red: the installation needs attention (the warnings on the right). Teal: something on this page is running and it refreshes by itself. Amber: the server does not answer">
+            <span class="rf-dot" aria-hidden="true"></span><span class="rf-label">{% if rf_system_warnings %}Needs attention{% else %}Ready{% endif %}</span>
         </div>
         <div class="rf-sb-right">
             {% for warning in rf_system_warnings %}<a class="rf-sb-warn rf-sb-is-{{ warning.level }}" href="/status/" title="{{ warning.title }}"><i class="fas {{ warning.icon }}" aria-hidden="true"></i><span class="rf-sb-warn-text">{{ warning.text }}</span></a>{% endfor %}
