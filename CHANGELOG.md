@@ -20,6 +20,12 @@ the Zabbix kit reads, says so under **Monitoring**.
   vulnerabilities of Go's standard library, fixed in 1.27.5, were in the gosu
   binary the image uses to drop root - the scan of 0.51.0 listed them, not yet
   rated. The build image is pinned by digest (Alpine 3.25).
+- **nginx 1.31.11** (six security fixes) in the web server image. It changed
+  how an empty `root` is handled, and the static files were served with
+  `root /` - empty once nginx drops the trailing slash - so every static file
+  would have answered 404 (CI stopped the release). They are served from
+  `/var/www/static` now, a link to the same `/static` mount: no compose file
+  changes. A test keeps an empty root out.
 
 ## [0.51.0] - 2026-12-09
 

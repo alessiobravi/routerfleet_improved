@@ -900,3 +900,18 @@ class DialogClassesTests(SimpleTestCase):
         css = (ROOT_DIR / 'static_files/routerfleet/app.css').read_text()
         self.assertNotIn('.rf-search:not([open])', css)
         self.assertIn('.rf-gsearch:not([open])', css)
+
+
+class NginxStaticRootTests(SimpleTestCase):
+    """nginx serves the static files from a real folder: "root /" is an empty
+    root once nginx drops its trailing slash, and nginx 1.31.11 stopped
+    resolving it to the files (every static file answered 404)."""
+
+    def test_no_empty_root(self):
+        nginx = ROOT_DIR / 'containers/nginx'
+        for name in ('virtualhost.conf', 'virtualhost_noredirect.conf', 'rf_https.sh'):
+            text = (nginx / name).read_text()
+            with self.subTest(file=name):
+                self.assertNotIn('root /;', text)
+                self.assertIn('root /var/www;', text)
+        self.assertIn('ln -s /static /var/www/static', (nginx / 'Dockerfile-nginx').read_text())

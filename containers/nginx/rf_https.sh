@@ -58,7 +58,7 @@ mode() {
 locations() {
     cat <<EOF
     location /static/ {
-        root /;
+        root /var/www;
         # Text compressed; only here - a page carrying a CSRF token is never
         # compressed (BREACH)
         gzip on;

@@ -9,6 +9,10 @@ COPY rf_https.sh /rf_https.sh
 COPY virtualhost.conf /etc/nginx/virtualhost.conf.disabled
 COPY virtualhost_noredirect.conf /etc/nginx/virtualhost_noredirect.conf.disabled
 RUN chmod +x /nginx_entrypoint.sh /rf_https.sh
+# The static files are mounted at /static (every compose file). Served with
+# "root /var/www": "root /" is an empty root once nginx drops its trailing
+# slash, which nginx 1.31.11 no longer resolves to the files.
+RUN mkdir -p /var/www && ln -s /static /var/www/static
 # See the note in the Dockerfile of the application: a Windows checkout brings
 # CRLF along, and a shell script with it does not run on Linux
 RUN sed -i 's/\r$//' /nginx_entrypoint.sh /rf_https.sh
