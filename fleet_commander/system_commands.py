@@ -37,7 +37,7 @@ DEFAULTS = {
     'inventory': {
         'name': 'System: inventory and versions',
         'description': 'Reads model, serial number, firmware, OS version and the version the device can update '
-                       'to, every 24 hours and on request. Where each value is found is set by the device type '
+                       'to, at the interval set in System settings (every 24 hours unless changed) and on request. Where each value is found is set by the device type '
                        '(key: value lines, or patterns). A line the device type marks to repeat is repeated for '
                        'up to 15 seconds until the device has the answer. A line that fails does not fail the '
                        'others.',

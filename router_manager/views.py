@@ -898,7 +898,9 @@ def _router_due_for_information_update(router_list, refresh_interval):
 @cron_endpoint
 def view_cron_update_router_information(request):
     data = {'status': 'success', 'updated': 0, 'failed': 0}
-    refresh_interval = 24 #hours
+    # How often a device's information is read: System settings, Device information
+    from routerfleet_tools.models import InventorySettings
+    refresh_interval = InventorySettings.load().refresh_hours
     # Work through the queue until the next cron run is due, so that a batch of
     # requested routers is not spread over one minute per router
     deadline = time.time() + MAX_UPDATE_INFORMATION_RUNTIME

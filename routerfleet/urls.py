@@ -32,7 +32,8 @@ from routerfleet_tools.tool_views import view_tools, view_backup_cleanup, view_b
 from routerfleet_tools.https_views import view_https
 from console.views import view_console
 from message_center.email_views import view_email_settings
-from routerfleet_tools.system_views import view_system, view_notifications, view_notification_channel, view_display, view_updates
+from routerfleet_tools.system_views import view_system, view_notifications, view_notification_channel, view_display, view_updates, \
+    view_device_information
 from django.views.generic import RedirectView
 from router_manager.device_type_views import view_device_types, view_device_type, view_device_type_new, view_device_type_try
 from firmware import views as firmware_views
@@ -82,6 +83,7 @@ urlpatterns = [
     path('system/', view_system, name='system'),
     path('system/notifications/', view_notifications, name='system_notifications'),
     path('system/display/', view_display, name='system_display'),
+    path('system/device-information/', view_device_information, name='system_device_information'),
     path('system/updates/', view_updates, name='system_updates'),
     path('system/device-types/', view_device_types, name='device_types'),
     path('system/device-types/new/', view_device_type_new, name='device_type_new'),

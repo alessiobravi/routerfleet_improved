@@ -32,7 +32,7 @@
 
     {% if is_administrator or can_firmware %}
     <details class="rf-set-section" data-rf-remember="devices">
-        <summary class="rf-set-summary"><span class="rf-set-icon blue" aria-hidden="true"><i class="fas fa-network-wired"></i></span>Devices<span class="rf-set-summary-sub">Device types and the firmware repository</span></summary>
+        <summary class="rf-set-summary"><span class="rf-set-icon blue" aria-hidden="true"><i class="fas fa-network-wired"></i></span>Devices<span class="rf-set-summary-sub">Device types, device information and the firmware repository</span></summary>
     <div class="rf-set-group">
         {% if is_administrator %}
         <a class="rf-set-row" href="/system/device-types/">
@@ -40,6 +40,15 @@
             <span class="rf-set-text"><span class="rf-set-label d-block">Device types</span>
                 <span class="rf-set-sub d-block">How RouterFleet talks to each kind of device: connection, recognition, inventory, backups, update checks, firmware</span></span>
             <span class="rf-set-value">{{ device_type_count }}</span>
+            <i class="fas fa-chevron-right rf-set-chevron" aria-hidden="true"></i>
+        </a>
+        {% endif %}
+        {% if is_administrator %}
+        <a class="rf-set-row" href="/system/device-information/">
+            <span class="rf-set-icon sky"><i class="fas fa-rotate"></i></span>
+            <span class="rf-set-text"><span class="rf-set-label d-block">Device information</span>
+                <span class="rf-set-sub d-block">How often each device's versions and update check are read</span></span>
+            <span class="rf-set-value">{{ inventory_interval }}</span>
             <i class="fas fa-chevron-right rf-set-chevron" aria-hidden="true"></i>
         </a>
         {% endif %}

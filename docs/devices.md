@@ -234,9 +234,12 @@ Where the version a device could run comes from is set per device type - see
   counts - until you switch on a check for the type, such as the [firmware
   repository](firmware.md).
 
-Versions are read when a device is added, every 24 hours after that (online,
-enabled devices), and on request with *Update device information* in the
-device list.
+Versions are read when a device is added, then at the interval chosen in
+*System settings → Devices → Device information* - every 24 hours unless
+changed; from every hour to every week (online, enabled devices) - and on
+request with *Update device information* in the device list. A new release
+shows up at the latest one interval after it is published; each read is one
+short SSH session per device.
 
 A failed update check never fails the inventory read — the device facts are
 stored and the version is left unknown: *update not checked*. What the device

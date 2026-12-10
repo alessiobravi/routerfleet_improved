@@ -548,3 +548,55 @@ class SettingsFormLayoutTests(TestCase):
         html = self.render(form)
         self.assertIn('is-invalid', html)
         self.assertIn('invalid-feedback', html)
+
+
+class DeviceInformationIntervalTests(TestCase):
+    """How often device information is read: chosen in System settings
+    (administrators), 24 hours unless changed, and followed by the scheduler."""
+
+    def test_only_administrators_choose_it(self):
+        self.client.force_login(make_user(40))
+        self.assertContains(self.client.get('/system/device-information/'), 'Access Denied')
+        self.client.force_login(make_user(50))
+        page = self.client.get('/system/device-information/')
+        self.assertContains(page, 'Every 24 hours')
+        self.assertContains(page, 'value="24" checked')
+
+    def test_a_choice_is_saved_and_recorded(self):
+        from audit_log.models import ChangeRecord
+        from routerfleet_tools.models import InventorySettings
+        self.client.force_login(make_user(50))
+        self.client.post('/system/device-information/', {'refresh_hours': '6'})
+        self.assertEqual(InventorySettings.load().refresh_hours, 6)
+        self.client.post('/system/device-information/', {'refresh_hours': '5'})
+        self.assertEqual(InventorySettings.load().refresh_hours, 6, 'only the intervals offered')
+        self.assertTrue(ChangeRecord.objects.filter(model_label='routerfleet_tools.InventorySettings').exists())
+        self.assertContains(self.client.get('/system/'), 'Every 6 hours')
+
+    def test_the_scheduler_follows_it(self):
+        import datetime
+        from unittest import mock
+        from django.utils import timezone
+        from router_manager.models import RouterInformation
+        from routerfleet.testing import make_router
+        from routerfleet_tools.models import InventorySettings
+        router = make_router(name='inv-1', address='192.0.2.40')
+        RouterInformation.objects.update_or_create(router=router, defaults={
+            'last_retrieval': timezone.now() - datetime.timedelta(hours=7), 'os_version': '7.25.2',
+            'available_version': '7.25.2', 'success': True})
+        seen = []
+
+        def read(info):
+            # As the real read does: the device was read now
+            info.last_retrieval = timezone.now()
+            info.save()
+            seen.append(info.router.name)
+            return True, ''
+        with mock.patch('router_manager.views.update_router_information', side_effect=read):
+            self.client.get('/cron/update_router_information/')
+            self.assertEqual(seen, [], 'read 7 hours ago: not due with 24 hours')
+            settings_row = InventorySettings.load()
+            settings_row.refresh_hours = 6
+            settings_row.save()
+            self.client.get('/cron/update_router_information/')
+        self.assertEqual(seen, ['inv-1'], 'due with 6 hours')

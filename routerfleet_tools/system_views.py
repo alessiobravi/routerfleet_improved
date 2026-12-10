@@ -28,7 +28,7 @@ def view_system(request):
     user_level = level(request.user)
     if user_level < ADMINISTRATOR:   # System settings: administrators only
         return render(request, 'access_denied.html', {'page_title': 'Access Denied'})
-    from .models import HttpsSettings, DisplaySettings
+    from .models import HttpsSettings, DisplaySettings, InventorySettings
     from router_manager.models import DeviceType
     return render(request, 'routerfleet_tools/system.html', {
         'page_title': 'System settings', 'is_administrator': user_level >= ADMINISTRATOR,
@@ -36,7 +36,31 @@ def view_system(request):
         'current': django_settings.ROUTERFLEET_RELEASE, 'update_available': _available(),
         'can_firmware': user_level >= CONFIGURATION_MANAGER,
         'device_type_count': DeviceType.objects.count(),
+        'inventory_interval': InventorySettings.load().get_refresh_hours_display(),
         'channels': MessageChannel.objects.filter(user__isnull=True, enabled=True).count()})
+
+
+@login_required
+def view_device_information(request):
+    """How often each device's information - versions and update check
+    included - is read. Administrators only, like every system setting."""
+    if level(request.user) < ADMINISTRATOR:
+        return render(request, 'access_denied.html', {'page_title': 'Access Denied'})
+    from .models import InventorySettings
+    current = InventorySettings.load()
+    if request.method == 'POST':
+        try:
+            hours = int(request.POST.get('refresh_hours', ''))
+        except ValueError:
+            hours = None
+        if hours in dict(InventorySettings.REFRESH_HOURS):
+            current.refresh_hours = hours
+            current.save()
+            messages.success(request, f'Device information|Read {dict(InventorySettings.REFRESH_HOURS)[hours].lower()}')
+            return redirect('/system/device-information/')
+        messages.error(request, 'Choose one of the intervals offered')
+    return render(request, 'routerfleet_tools/device_information.html', {
+        'page_title': 'Device information', 'current': current, 'choices': InventorySettings.REFRESH_HOURS})
 
 
 @login_required

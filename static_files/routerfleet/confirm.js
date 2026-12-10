@@ -70,24 +70,26 @@
       panel.appendChild(question);
       var input = null, sumLabel = null;
       var group = document.createElement('div');
-      group.className = withSum ? 'input-group input-group-sm' : 'd-flex gap-2';
+      // The answer and the two buttons on one row, spaced and of one height
+      group.className = 'rf-confirm-row' + (withSum ? '' : ' rf-confirm-buttons');
       if (withSum) {
         var id = 'rf-confirm-' + Date.now();
         sumLabel = document.createElement('label');
-        sumLabel.className = 'small mb-1 d-block';
+        sumLabel.className = 'rf-confirm-sum';
         sumLabel.htmlFor = id;
         panel.appendChild(sumLabel);
         input = document.createElement('input');
         input.type = 'text';
         input.id = id;
-        input.className = 'form-control';
+        input.className = 'form-control form-control-sm';
+        input.placeholder = 'Answer';
         input.inputMode = 'numeric';
         input.autocomplete = 'off';
         group.appendChild(input);
       }
       var ok = document.createElement('button');
       ok.type = 'button';
-      ok.className = 'btn btn-danger' + (withSum ? '' : ' btn-sm');
+      ok.className = 'btn btn-sm btn-danger';
       // An icon on each, so on a phone they shrink to it like every other button
       var okIcon = document.createElement('i');
       okIcon.className = 'fas fa-check me-1';
@@ -97,7 +99,7 @@
       ok.title = confirmLabel || label(word);
       var cancel = document.createElement('button');
       cancel.type = 'button';
-      cancel.className = 'btn btn-outline-secondary' + (withSum ? '' : ' btn-sm');
+      cancel.className = 'btn btn-sm btn-outline-secondary';
       var cancelIcon = document.createElement('i');
       cancelIcon.className = 'fas fa-xmark me-1';
       cancelIcon.setAttribute('aria-hidden', 'true');
@@ -108,7 +110,7 @@
       group.appendChild(cancel);
       panel.appendChild(group);
       var error = document.createElement('div');
-      error.className = 'text-danger small mt-1';
+      error.className = 'rf-confirm-error';
       error.setAttribute('role', 'alert');
       panel.appendChild(error);
 

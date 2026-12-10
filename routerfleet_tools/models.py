@@ -77,6 +77,29 @@ class HttpsSettings(models.Model):
         return settings_row
 
 
+class InventorySettings(models.Model):
+    """How often each device's information is read - model, versions and the
+    version it could update to (System settings, Device information). 24 hours
+    is what an upgraded installation keeps."""
+    REFRESH_HOURS = ((1, 'Every hour'), (3, 'Every 3 hours'), (6, 'Every 6 hours'), (12, 'Every 12 hours'),
+                     (24, 'Every 24 hours'), (48, 'Every 2 days'), (168, 'Every week'))
+
+    name = models.CharField(default='inventory_settings', max_length=20, unique=True)
+    refresh_hours = models.PositiveSmallIntegerField(default=24, choices=REFRESH_HOURS,
+                                                     verbose_name='Read device information')
+
+    updated = models.DateTimeField(auto_now=True)
+    created = models.DateTimeField(auto_now_add=True)
+    uuid = models.UUIDField(default=uuid.uuid4, editable=False, unique=True)
+
+    def __str__(self):
+        return self.name
+
+    @classmethod
+    def load(cls):
+        return cls.objects.get_or_create(name='inventory_settings')[0]
+
+
 class DisplaySettings(models.Model):
     """How pages look for everyone, chosen in System settings, Display.
 

@@ -534,11 +534,18 @@ html.rf-dark .rf-plain-area { background-color: var(--rf-surface); }
 .rf-secret { position: relative; }
 .rf-secret-locked textarea { color: transparent; }
 .rf-secret-locked .rf-secret-reveal, .rf-secret .rf-secret-reveal { position: absolute; right: 10px; bottom: 10px; }
-.rf-confirm { margin-top: 8px; padding: 10px 12px; border: 1px solid var(--rf-line); border-radius: 10px; background: var(--rf-line-soft); }
+.rf-confirm { margin-top: 10px; padding: 14px 16px; border: 1px solid var(--rf-line); border-radius: 12px; background: var(--bs-body-bg); box-shadow: 0 6px 18px rgba(15, 23, 42, .07); }
 /* The inline confirmation of any action (confirm.js): beside what was clicked */
 .rf-confirm-inline { margin: 8px 0; text-align: left; max-width: 520px; }
 .text-center + .rf-confirm-inline, .text-center > .rf-confirm-inline { margin-left: auto; margin-right: auto; }
-.rf-confirm-question { font-weight: 600; margin-bottom: 6px; }
+.rf-confirm-question { font-weight: 600; line-height: 1.35; margin-bottom: 10px; }
+.rf-confirm-sum { display: block; font-size: 13px; color: var(--rf-muted); margin-bottom: 6px; }
+.rf-confirm-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; }
+.rf-confirm-row .form-control { flex: 1 1 120px; min-width: 0; height: 34px; }
+.rf-confirm-row .btn { height: 34px; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; padding-left: 14px; padding-right: 14px; }
+.rf-confirm-buttons { justify-content: flex-end; }
+.rf-confirm-error { color: var(--rf-bad, #c03a3a); font-size: 13px; margin-top: 8px; }
+.rf-confirm-error:empty { display: none; }
 td .rf-confirm-inline { min-width: 260px; }
 
 /* A discovery run: its steps, progress and timeline (discovery page) */

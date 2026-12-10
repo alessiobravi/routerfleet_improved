@@ -1,0 +1,27 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="rf-settings">
+    <a href="/system/" class="small"><i class="fas fa-chevron-left"></i> System settings</a>
+    <form method="post">
+        {% csrf_token %}
+        <div class="rf-set-title">Read device information</div>
+        <div class="rf-set-group">
+            {% for hours, label in choices %}
+            <label class="rf-set-row rf-set-choice">
+                <input type="radio" name="refresh_hours" value="{{ hours }}" {% if hours == current.refresh_hours %}checked{% endif %}
+                       data-rf-autosubmit>
+                <span class="rf-set-text"><span class="rf-set-label d-block">{{ label }}{% if hours == 24 %} <span class="text-body-secondary">(default)</span>{% endif %}</span></span>
+                <i class="fas fa-check rf-set-check" aria-hidden="true"></i>
+            </label>
+            {% endfor %}
+        </div>
+        <div class="rf-set-foot">How often RouterFleet reads each device: model, serial number, versions - and the version it
+            could update to, so a new release shows up at the latest this long after it is published. Each read is one
+            short SSH session per device: a shorter interval means fresher versions, and a few more logins on the
+            devices. A device whose update check gave no version is tried again every hour, and
+            <i>Update information</i> on the device list reads any device at once.</div>
+        <noscript><div class="text-center mt-3"><button type="submit" class="btn btn-primary"><i class="fas fa-floppy-disk me-1" aria-hidden="true"></i>Save</button></div></noscript>
+    </form>
+</div>
+{% endblock %}

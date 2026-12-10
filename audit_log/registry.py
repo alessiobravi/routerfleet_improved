@@ -333,6 +333,7 @@ def build():
           create=True)
 
     watch(apps.get_model('routerfleet_tools', 'DisplaySettings'), fields=['default_page_size'], create=True)
+    watch(apps.get_model('routerfleet_tools', 'InventorySettings'), fields=['refresh_hours'], create=True)
     # Device types: what RouterFleet sends to a kind of device
     watch(apps.get_model('router_manager', 'DeviceType'),
           fields=['name', 'enabled', 'session_mode', 'prompt_pattern', 'session_setup', 'enable_command',

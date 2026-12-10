@@ -13,6 +13,26 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.52.0] - 2026-12-10
+
+### Added
+- **How often device information is read is a setting**: System settings →
+  Devices → *Device information*, from every hour to every week, **every 24
+  hours unless changed** (an upgraded installation keeps 24). The read includes
+  each device's update check, so a new release - a RouterOS 7.25.3, say - is
+  shown at the latest one interval after it is published; a shorter interval
+  means fresher versions and a few more SSH logins on the devices. A device
+  whose check gave no version is still tried again every hour, and *Update
+  information* still reads any device at once. Administrators only; changes
+  are in the Audit Log. (A new migration adds where the setting is kept.)
+
+### Changed
+- **The confirmation of an action** (the small sum asked before deleting,
+  updating, removing): the question, the sum and then the answer and its two
+  buttons on one row, spaced and of one height - no longer pressed together -
+  with the message of a wrong answer beneath. On a phone the buttons keep
+  their icons only, as everywhere else.
+
 ## [0.51.1] - 2026-12-09
 
 ### Security
