@@ -13,7 +13,7 @@ django-crispy-forms==2.7
 Django==6.1.4
 gunicorn==27.0.1
 h11==0.16.0
-idna==3.21
+idna==3.22
 invoke==3.0.3
 paramiko==5.1.0
 psycopg2-binary==2.9.13

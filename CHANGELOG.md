@@ -13,6 +13,18 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.52.2] - 2026-12-13
+
+### Changed
+- **Everything in the images at its newest.** Rebuilt on Python 3.15.3,
+  PostgreSQL 18.7, nginx 1.31.11 and Alpine 3.25.0, with every Alpine package
+  upgraded at build; the builder of gosu (Go 1.27.5) on the image Docker
+  republished on 11 December.
+- **idna 3.22** in the application and the monitoring image.
+- **Browser libraries:** DataTables 3.1.8 (the tables) and diff2html 3.8.16
+  (backup comparison) - each checked against its published SHA-512; the
+  other libraries were already the newest.
+
 ## [0.52.1] - 2026-12-10
 
 ### Changed
