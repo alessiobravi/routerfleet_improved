@@ -13,6 +13,15 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.52.3] - 2026-12-15
+
+### Changed
+- **uvicorn 0.57.0** (the server of the device console's connection): a new
+  shutdown option, off by default - nothing changes in how it runs.
+- **Images rebuilt** on the Python 3.15.3 and nginx 1.31.11 base images Docker
+  republished on 14 December (newer Alpine packages), with every Alpine
+  package upgraded at build. Everything else was already the newest.
+
 ## [0.52.2] - 2026-12-13
 
 ### Changed
