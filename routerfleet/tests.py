@@ -388,7 +388,7 @@ class BrowserLibraryManifestTests(TestCase):
                 self.assertNotIn('AdminLTE-3', text)
 
     # diff2html's bundle has no version header; it is identified by its digest
-    DIFF2HTML_SHA256 = {'3.8.16': 'fb102589659ba3a8'}
+    DIFF2HTML_SHA256 = {'3.8.17': '5ed3ecb7ed4940d2'}
 
     def setUp(self):
         import json

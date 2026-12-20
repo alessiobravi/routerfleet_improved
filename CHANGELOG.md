@@ -13,6 +13,49 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.52.4] - 2026-12-20
+
+### Security
+- **urllib3 2.8.1** in the application and in the monitoring image: three high
+  and one moderate severity fix - proxy headers disclosed through a tunnel on a
+  low-level redirect, a multi-member gzip answer that repeats data until memory
+  runs out, a chunked answer with a negative chunk size that stalls the reader,
+  and chunked Brotli that can loop forever. This is the library every
+  outbound call travels on - the update check, the vendor release lists, the
+  notification channels - and the one the monitoring container reports with.
+- **webauthn 3.1.0**: registering a passkey now checks that a *packed* or *tpm*
+  attestation certificate meets the WebAuthn requirements, and that the
+  certificate's AAGUID is the authenticator's own.
+- **The code scanning workflow on CodeQL action 4.39.7**: it closes an advisory
+  of its own - a token given to the action could be left behind in a later step,
+  a debug artifact or the Actions cache - and picks up the analysis engine that
+  closes another.
+- **cosign 3.1.7 signs the release images** (was 3.1.4): three security
+  advisories were fixed in 3.1.6.
+- **Images rebuilt** on the bases republished since 0.52.3 - Python 3.15.3 of
+  17 December, Alpine 3.25.1, nginx 1.31.11, PostgreSQL 18.7 - with every
+  Alpine package upgraded at build; the builder of gosu follows the
+  republished Go 1.27.5 image, pinned to its new digest.
+
+### Changed
+- **asgiref 3.14.0**: fixes in the machinery that carries a context between
+  threads - a context variable leaked on every call out of a long-lived thread,
+  a change made by a coroutine could be lost, and a cancelled call could break
+  the next thread-sensitive one. It is what the device console's connection
+  runs on.
+- **diff2html 3.8.17** (backup comparison): it keeps `" and "` in the name of a
+  binary file git reports. Checked against the SHA-512 npm publishes, built and
+  signed by the project's own CI, the same dependencies, and the file served
+  gained no network, cookie or storage access and no dynamic code.
+- **ruff 0.17.8** and **PyYAML 6.0.5** for the test suite.
+- Already the newest: Django 6.1.4, cryptography 51.0.1, paramiko 5.1.0 and
+  every other Python dependency, every other browser library, Trivy 0.77.0,
+  gosu 1.20, Go 1.27.5 and every GitHub Action. Python 3.16 and Go 1.28 are
+  only an alpha and a release candidate so far. **PostgreSQL 19.0 was published
+  on 19 December; the database image stays on PostgreSQL 18.7**, which is
+  supported and has no known vulnerability - a new major version moves every
+  database, and that is a release of its own, announced.
+
 ## [0.52.3] - 2026-12-15
 
 ### Changed
