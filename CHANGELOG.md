@@ -13,6 +13,30 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.52.5] - 2026-12-23
+
+### Changed
+- **diff2html 3.8.22** (backup comparison): five fixes to how a unified diff is
+  read - a blank context line kept without a prefix, a file kept when the diff
+  carries no `a/` and `b/` prefixes, a last line that begins with `---` parsed
+  as content, the second block's line numbering reset per block, and a
+  configured prefix that starts with a git prefix removed once. Device
+  configuration is compared as text, so these are the paths the comparison
+  takes. Checked against the SHA-512 npm publishes, built and signed by the
+  project's own CI, the same dependencies, and the file served gained no
+  network, cookie or storage access and no dynamic code; the stylesheet is
+  unchanged.
+- **Images rebuilt** so every Alpine package is the newest at build time.
+- Already the newest, and left alone: every Python dependency of the
+  application, the monitoring image and the test suite (35 pins, checked
+  against the index), the other thirteen browser libraries, Trivy 0.77.0,
+  cosign 3.1.7, gosu 1.20, Go 1.27.5 and every GitHub Action. No base image has
+  been republished since 0.52.4 - Python 3.15.3, Alpine 3.25.1, nginx 1.31.11
+  and PostgreSQL 18.7 are still the newest - and no package these images
+  install carries a new security fix, so **this release closes no
+  vulnerability**: it is maintenance. PostgreSQL stays on 18.7; 19 moves every
+  database and will be a release of its own, announced.
+
 ## [0.52.4] - 2026-12-20
 
 ### Security
