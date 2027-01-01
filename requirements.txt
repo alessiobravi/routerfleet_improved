@@ -1,6 +1,6 @@
 asgiref==3.14.0
 bcrypt==5.1.0
-cbor2==6.3.0
+cbor2==6.4.0
 certifi==2026.11.20
 cffi==2.1.1
 channels==4.3.2
@@ -14,7 +14,7 @@ Django==6.1.4
 gunicorn==27.0.1
 h11==0.16.0
 idna==3.22
-invoke==3.0.3
+invoke==3.0.4
 paramiko==5.1.0
 psycopg2-binary==2.9.13
 pyasn1==0.6.5

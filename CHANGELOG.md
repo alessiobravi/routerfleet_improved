@@ -13,6 +13,55 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
+## [0.52.6] - 2027-01-01
+
+### Security
+- **cbor2 6.4.0** closes two advisories in the decoder. A value carrying nested
+  shared references could be made to expand exponentially while it was read,
+  and a decimal fraction or a bigfloat with a very large mantissa or exponent
+  took time that grew with the square of its size; an integer longer than
+  Python's own conversion limit is now refused instead of decoded. The errors
+  it raises no longer quote the whole of an oversized container. This is the
+  decoder the passkey code reads an attestation object with, so those bytes
+  come from whoever is registering a key or signing in.
+- **The images carry Alpine's corrected C library.** In musl before 1.2.6-r9 a
+  netlink answer was trusted without checking that the kernel had sent it or
+  that the message was whole, so a process holding CAP_NET_ADMIN could reach
+  code execution inside any process that lists the network interfaces.
+  RouterFleet's containers hold no such capability - monitoring drops every
+  capability and takes back only NET_RAW - so nothing here was reachable, but
+  the corrected library belongs in the images.
+- **SQLite in the images** (3.54.1-r2) closes two heap overflows in full-text
+  search. RouterFleet keeps nothing in SQLite - an installation stores
+  everything in PostgreSQL - and uses no full-text search, so this one was out
+  of reach as well.
+
+### Changed
+- **AdminLTE 4.10.6** (the interface): content set to stay in place now does so
+  inside the main area of a fixed layout, sidebar submenus and cards slide open
+  and shut instead of jumping, and keyboard use and the display of form errors
+  are better. No markup changed.
+- **diff2html 3.8.34** (backup comparison): thirteen fixes to how a diff is
+  read - a hunk ends at the text that follows it, blank lines match blank
+  lines, a merge of more than two parents is read, the old line numbers of a
+  combined diff are right, the size limits count only hunk lines, file names
+  are taken from the git header line, a file against `/dev/null` is shown as
+  added or deleted, and the language is taken from the file's own name, looked
+  up in highlight.js, rather than from the folders above it.
+- **Chart.js 4.6.4** (the graphs on the status page): it reuses the metadata of
+  the datasets already visible while it updates stacks.
+- **invoke 3.0.4** and **coverage 7.18.1** for the test suite.
+- Each library is checked against the SHA-512 npm publishes, and all three are
+  signed there; none gained network, cookie or storage access or any dynamic
+  code beyond what the release in use already had.
+- Already the newest, and left alone: Django 6.1.4 and every other Python
+  dependency of the application and the monitoring image, the other eleven
+  browser libraries, Trivy 0.77.0, cosign 3.1.7, gosu 1.20, Go 1.27.5 and every
+  GitHub Action. No base image has been republished since 0.52.5 - Python
+  3.15.3, Alpine 3.25.1, nginx 1.31.11 and PostgreSQL 18.7 are still the
+  newest, and Python 3.16 has yet to leave pre-release. PostgreSQL stays on
+  18.7; 19 moves every database and will be a release of its own, announced.
+
 ## [0.52.5] - 2026-12-23
 
 ### Changed

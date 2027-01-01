@@ -8,7 +8,7 @@ are not used to install anything.
 
 | Library | Version | Licence | Served from |
 |---|---|---|---|
-| admin-lte | 4.10.5 | MIT | `static_files/vendor/adminlte-4.10.5/` (its stylesheet includes Bootstrap's) |
+| admin-lte | 4.10.6 | MIT | `static_files/vendor/adminlte-4.10.6/` (its stylesheet includes Bootstrap's) |
 | bootstrap | 5.3.9 | MIT | `static_files/vendor/bootstrap-5.3.9/` |
 | @popperjs/core | 2.11.8 | MIT | inside `bootstrap.bundle.min.js` |
 | datatables.net | 3.1.8 | MIT | `static_files/vendor/datatables-3.1.8/` |
@@ -18,8 +18,8 @@ are not used to install anything.
 | tom-select | 2.7.0 | Apache-2.0 | `static_files/vendor/tom-select-2.7.0/` (the searchable selects) |
 | overlayscrollbars | 2.17.1 | MIT | `static_files/vendor/overlayscrollbars-2.17.1/` (the sidebar) |
 | @fortawesome/fontawesome-free | 7.3.1 | (CC-BY-4.0 AND OFL-1.1 AND MIT) | `static_files/vendor/fontawesome-7.3.1/` |
-| diff2html | 3.8.22 | MIT | `static_files/plugins/diff2html/` |
-| chart.js | 4.6.3 | MIT | `static_files/vendor/chart.js-4.6.3/` |
+| diff2html | 3.8.34 | MIT | `static_files/plugins/diff2html/` |
+| chart.js | 4.6.4 | MIT | `static_files/vendor/chart.js-4.6.4/` |
 | @xterm/xterm | 6.0.0 | MIT | `static_files/vendor/xterm-6.0.0/` (the device console) |
 | @xterm/addon-fit | 0.11.0 | MIT | `static_files/vendor/xterm-6.0.0/addon-fit.js` |
 | Source Sans Pro (font) | 3.006R | OFL-1.1 | `static_files/fonts/source-sans-pro/` |
