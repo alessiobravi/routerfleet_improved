@@ -16,6 +16,17 @@ permissions:
 
 env:
   TRIVY_VERSION: 0.77.0
+  # The stack is published on high ports here. GitHub's runners have been
+  # found holding 443 (it stopped three stack jobs over 0.52.5 and 0.52.6),
+  # and an installation meets the same thing when another web server is
+  # already there - HTTP_PORT and HTTPS_PORT are the documented answer, so CI
+  # uses them rather than a workaround of its own. Inside the containers nginx
+  # still listens on 80 and 443, and rf_https.sh sends an HTTP request on to
+  # the port actually published.
+  HTTP_PORT: 8080
+  HTTPS_PORT: 8443
+  HTTP_BASE: http://localhost:8080
+  HTTPS_BASE: https://localhost:8443
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -251,8 +262,8 @@ jobs:
           docker exec routerfleet-nginx wget -q -O /dev/null --header 'Host: localhost' "http://[${V6}]:8001/accounts/login/"
           docker exec routerfleet-nginx wget -q -O /dev/null --header 'Host: localhost' "http://${V4}:8001/accounts/login/"
           # nginx itself listens on [::] too: the site answers on the host's IPv6 loopback
-          curl -fsSk -o /dev/null -g 'https://[::1]/accounts/login/'
-          curl -fsSk -o /dev/null 'https://127.0.0.1/accounts/login/'
+          curl -fsSk -o /dev/null -g "https://[::1]:${HTTPS_PORT}/accounts/login/"
+          curl -fsSk -o /dev/null "https://127.0.0.1:${HTTPS_PORT}/accounts/login/"
           # The application's loopback port for monitoring, on both
           curl -fsS -o /dev/null -g -H 'Host: localhost' 'http://[::1]:8001/accounts/login/'
 
@@ -262,7 +273,7 @@ jobs:
           # Port 80 redirects to HTTPS. The healthchecks already waited for
           # nginx to listen; a short retry covers the moment between the two.
           for _ in $(seq 1 15); do
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/ || true)
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' ${HTTP_BASE}/ || true)
             [ "${CODE}" != "000" ] && break
             sleep 2
           done
@@ -270,35 +281,35 @@ jobs:
           # Captured first and matched after: piping curl into grep -q under
           # pipefail fails whenever grep stops reading early
           # The sign-in flow renders; on an empty install it leads to the first-user page
-          PAGE=$(curl -fsSkL https://localhost/accounts/login/)
+          PAGE=$(curl -fsSkL ${HTTPS_BASE}/accounts/login/)
           grep -q 'csrfmiddlewaretoken' <<< "${PAGE}"
           # The scheduler endpoints are not reachable from outside
-          test "$(curl -sk -o /dev/null -w '%{http_code}' https://localhost/cron/housekeeping/)" = "404"
+          test "$(curl -sk -o /dev/null -w '%{http_code}' ${HTTPS_BASE}/cron/housekeeping/)" = "404"
           # Static files, including the bundled font, are served with nosniff
-          FONT=$(curl -fsSk -D - -o /dev/null https://localhost/static/fonts/source-sans-pro/SourceSansPro-Regular.woff2)
+          FONT=$(curl -fsSk -D - -o /dev/null ${HTTPS_BASE}/static/fonts/source-sans-pro/SourceSansPro-Regular.woff2)
           grep -qi '^x-content-type-options: nosniff' <<< "${FONT}"
           # Pages name static files with the hash of their content; those are kept
           # a year and sent compressed, a plain name is asked again every time
           HASHED=$(grep -oE '/static/vendor/adminlte-[0-9.]+/adminlte\.min\.[0-9a-f]{12}\.css' <<< "${PAGE}" | head -1)
           test -n "${HASHED}" || { echo "::error::the page does not name hashed static files"; exit 1; }
-          HASHED_HEADERS=$(curl -fsSk -D - -o /dev/null -H 'Accept-Encoding: gzip' "https://localhost${HASHED}")
+          HASHED_HEADERS=$(curl -fsSk -D - -o /dev/null -H 'Accept-Encoding: gzip' "${HTTPS_BASE}${HASHED}")
           grep -qi '^cache-control: public, max-age=31536000, immutable' <<< "${HASHED_HEADERS}"
           grep -qi '^content-encoding: gzip' <<< "${HASHED_HEADERS}"
           grep -qi '^x-content-type-options: nosniff' <<< "${HASHED_HEADERS}"
-          PLAIN_HEADERS=$(curl -fsSk -D - -o /dev/null https://localhost/static/routerfleet/auth.js)
+          PLAIN_HEADERS=$(curl -fsSk -D - -o /dev/null ${HTTPS_BASE}/static/routerfleet/auth.js)
           grep -qi '^cache-control: no-cache' <<< "${PLAIN_HEADERS}"
           # Pages themselves are never compressed (BREACH): they carry the CSRF token
-          LOGIN_HEADERS=$(curl -sSkL -D - -o /dev/null -H 'Accept-Encoding: gzip' https://localhost/accounts/login/)
+          LOGIN_HEADERS=$(curl -sSkL -D - -o /dev/null -H 'Accept-Encoding: gzip' ${HTTPS_BASE}/accounts/login/)
           if grep -qi '^content-encoding:' <<< "${LOGIN_HEADERS}"; then
             echo "::error::pages are sent compressed"; exit 1
           fi
           # With HTTPS enforced, the CSRF cookie is only ever sent over HTTPS
           # (two steps: in a bracket expression, \r is a backslash and an r)
-          FIRST=$(curl -sSkL -D - -o /dev/null https://localhost/accounts/login/)
+          FIRST=$(curl -sSkL -D - -o /dev/null ${HTTPS_BASE}/accounts/login/)
           CSRF_COOKIE=$(grep -i '^set-cookie: csrftoken=' <<< "${FIRST}")
           grep -qiE '; *secure' <<< "${CSRF_COOKIE}"
           # nginx does not announce its version (an if, because set -e ignores "! command")
-          HOME_HEADERS=$(curl -sSk -D - -o /dev/null https://localhost/)
+          HOME_HEADERS=$(curl -sSk -D - -o /dev/null ${HTTPS_BASE}/)
           if grep -qiE '^server: nginx/[0-9]' <<< "${HOME_HEADERS}"; then
             echo "::error::nginx announces its version"; exit 1
           fi
@@ -318,7 +329,7 @@ jobs:
           from routerfleet_tools import https
           from routerfleet_tools.models import HttpsSettings
           s = HttpsSettings.load(); s.access_default = 'deny'; s.save(); https.write_state(s)"
-          wait_code https://localhost/static/routerfleet/logo.svg 403
+          wait_code ${HTTPS_BASE}/static/routerfleet/logo.svg 403
           $C exec -T routerfleet-nginx sh -c "grep -q 'deny all;' /etc/nginx/conf.d/default.conf"
           # An entry allowing the address nginx sees opens it again, in order
           docker exec routerfleet python manage.py shell -c "
@@ -327,7 +338,7 @@ jobs:
           AccessRule.objects.create(action='allow', network='0.0.0.0/0', position=0)
           AccessRule.objects.create(action='allow', network='::/0', position=1)
           https.write_state(HttpsSettings.load())"
-          wait_code https://localhost/static/routerfleet/logo.svg 200
+          wait_code ${HTTPS_BASE}/static/routerfleet/logo.svg 200
           # A ban after failed sign-ins reaches nginx as a deny, and Unban removes it
           docker exec routerfleet python manage.py shell -c "
           from datetime import timedelta
@@ -338,10 +349,10 @@ jobs:
           https.write_state(HttpsSettings.load())"
           for _ in $(seq 1 30); do $C exec -T routerfleet-nginx sh -c "grep -q 'deny 192.0.2.77;' /etc/nginx/conf.d/default.conf" && break; sleep 1; done
           $C exec -T routerfleet-nginx sh -c "grep -q 'deny 192.0.2.77;' /etc/nginx/conf.d/default.conf"
-          wait_code https://localhost/static/routerfleet/logo.svg 200
+          wait_code ${HTTPS_BASE}/static/routerfleet/logo.svg 200
           # The command from the host: no entry, no ban, Allow
           docker exec routerfleet python manage.py http_access --reset
-          wait_code https://localhost/static/routerfleet/logo.svg 200
+          wait_code ${HTTPS_BASE}/static/routerfleet/logo.svg 200
           sleep 10
           if $C exec -T routerfleet-nginx sh -c "grep -q 'deny ' /etc/nginx/conf.d/default.conf"; then
             echo "::error::the reset left a deny in nginx"; exit 1
@@ -372,22 +383,22 @@ jobs:
           # Plain HTTP: served without a redirect; the application's cache of
           # the mode lasts 10 seconds
           $C exec -T routerfleet python manage.py https mode plain
-          wait_for "http://localhost$ASSET" 200
+          wait_for "${HTTP_BASE}$ASSET" 200
           $C exec -T routerfleet python manage.py https status | grep -q '"applied": true'
           sleep 11
           # A client can not claim HTTPS: nginx overwrites X-Forwarded-Proto
-          COOKIE=$(csrf_cookie -H 'X-Forwarded-Proto: https' "http://localhost$PAGE")
+          COOKIE=$(csrf_cookie -H 'X-Forwarded-Proto: https' "${HTTP_BASE}$PAGE")
           test -n "$COOKIE"
           if echo "$COOKIE" | grep -qi secure; then echo "Secure cookie on plain HTTP: $COOKIE"; exit 1; fi
           # Self-signed: redirected again, the cookie Secure over HTTPS
           $C exec -T routerfleet python manage.py https mode selfsigned
-          wait_for "http://localhost$ASSET" 301
+          wait_for "${HTTP_BASE}$ASSET" 301
           sleep 11
-          csrf_cookie "https://localhost$PAGE" | grep -qi secure
+          csrf_cookie "${HTTPS_BASE}$PAGE" | grep -qi secure
           # Back to .env, as an installation is after upgrading
           $C exec -T routerfleet python manage.py https reset
-          wait_for "http://localhost$ASSET" 301
-          wait_for "https://localhost$ASSET" 200
+          wait_for "${HTTP_BASE}$ASSET" 301
+          wait_for "${HTTPS_BASE}$ASSET" 200
           test "$(deployed)" = "$BEFORE" || { echo "the deployed certificate changed"; exit 1; }
           echo "HTTPS modes applied; the deployed certificate is unchanged"
 
@@ -422,13 +433,14 @@ jobs:
           read -r _ SESSION TICKET ROW <<< "$OUT"
           python3 -m pip install --quiet websockets==17.4
           python3 - "$SESSION" "$TICKET" <<'PYEOF2'
-          import asyncio, json, ssl, sys
+          import asyncio, json, os, ssl, sys
           import websockets
           session, ticket = sys.argv[1:3]
           context = ssl.create_default_context(); context.check_hostname = False; context.verify_mode = ssl.CERT_NONE
           async def main():
-              headers = {'Origin': 'https://localhost', 'Cookie': f'sessionid={session}'}
-              async with websockets.connect('wss://localhost/console/ws/', ssl=context, additional_headers=headers) as ws:
+              host = f"localhost:{os.environ.get('HTTPS_PORT', '443')}"
+              headers = {'Origin': f'https://{host}', 'Cookie': f'sessionid={session}'}
+              async with websockets.connect(f'wss://{host}/console/ws/', ssl=context, additional_headers=headers) as ws:
                   await ws.send(json.dumps({'ticket': ticket, 'cols': 100, 'rows': 30}))
                   seen, sent = '', False
                   for _ in range(200):
@@ -475,7 +487,7 @@ jobs:
           # Without a ticket the WebSocket is refused
           CODE=$(curl -sk -o /dev/null -w '%{http_code}' -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
                  -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
-                 -H 'Origin: https://evil.example' https://localhost/console/ws/)
+                 -H 'Origin: https://evil.example' ${HTTPS_BASE}/console/ws/)
           test "$CODE" = "403"
           echo "console works end to end, and refuses another site"
 
@@ -533,7 +545,7 @@ jobs:
           test "$(docker inspect -f '{{.State.Health.Status}}' routerfleet)" = "healthy"
           docker logs routerfleet 2>&1 | grep -q 'Handing /var/lib/routerfleet to the application user (once)'
           docker exec routerfleet sh -c 'test "$(stat -c %u /var/lib/routerfleet)" = 1000'
-          curl -fsSk -o /dev/null https://localhost/accounts/login/
+          curl -fsSk -o /dev/null ${HTTPS_BASE}/accounts/login/
           echo "hardening holds, and an upgraded installation keeps working"
 
       # The Zabbix collector in contrib/zabbix, against this very database and
@@ -717,16 +729,16 @@ jobs:
         run: |
           set -eu
           for _ in $(seq 1 15); do
-            CODE=$(curl -s -o /dev/null -w '%{http_code}' http://localhost/ || true)
+            CODE=$(curl -s -o /dev/null -w '%{http_code}' ${HTTP_BASE}/ || true)
             [ "${CODE}" != "000" ] && break
             sleep 2
           done
           test "${CODE}" = "301"
-          PAGE=$(curl -fsSkL https://localhost/accounts/login/)
+          PAGE=$(curl -fsSkL ${HTTPS_BASE}/accounts/login/)
           grep -q 'csrfmiddlewaretoken' <<< "${PAGE}"
           HASHED=$(grep -oE '/static/vendor/adminlte-[0-9.]+/adminlte\.min\.[0-9a-f]{12}\.css' <<< "${PAGE}" | head -1)
           test -n "${HASHED}"
-          curl -fsSk -o /dev/null "https://localhost${HASHED}"
+          curl -fsSk -o /dev/null "${HTTPS_BASE}${HASHED}"
           # The database takes writes and reads them back
           docker exec routerfleet python manage.py shell -c "
           from django.contrib.auth.models import User
@@ -878,15 +890,15 @@ jobs:
 
       - name: The script refuses a web port another program holds, before changing anything
         run: |
-          sudo python3 -m http.server 80 --bind 0.0.0.0 >/dev/null 2>&1 &
-          for _ in $(seq 1 20); do ss -ltnH '( sport = :80 )' | grep -q . && break; sleep 0.5; done
+          sudo python3 -m http.server "${HTTP_PORT}" --bind 0.0.0.0 >/dev/null 2>&1 &
+          for _ in $(seq 1 20); do ss -ltnH "( sport = :${HTTP_PORT} )" | grep -q . && break; sleep 0.5; done
           if RF_LEGACY_IMAGE=routerfleet-dev/routerfleet-postgres16:local ./scripts/migrate-database.sh -f docker-compose-dev.yml 2> refused.log; then
-            echo "the script went on with port 80 taken"; exit 1
+            echo "the script went on with port ${HTTP_PORT} taken"; exit 1
           fi
           cat refused.log
-          grep -q "port 80 is taken by another program" refused.log
+          grep -q "port ${HTTP_PORT} is taken by another program" refused.log
           if ls routerfleet-pg16-*.dump 2>/dev/null; then echo "an export was made"; exit 1; fi
-          sudo pkill -f "http.server 80" || true
+          sudo pkill -f "http.server ${HTTP_PORT}" || true
 
       - name: Migrate with the script
         env:
@@ -1043,7 +1055,7 @@ jobs:
           docker logs routerfleet-postgres 2>&1 | grep -q "moved and verified before, was removed"
           PROJECT="$(docker compose -f docker-compose-dev.yml config --format json | jq -r .name)"
           docker run --rm -v "${PROJECT}_postgres_data:/v:ro" alpine sh -c 'test ! -e /v/PG_VERSION && test ! -e /v/base'
-          curl -fsSk -o /dev/null https://localhost/accounts/login/
+          curl -fsSk -o /dev/null ${HTTPS_BASE}/accounts/login/
 
       - name: Logs
         if: always()
@@ -1188,7 +1200,7 @@ jobs:
           # The name compose files before 0.24 pull is PostgreSQL 18 now
           docker run --rm "ghcr.io/alessiobravi/routerfleet-postgres:${BUILD}" postgres --version | grep ' 18\.'
           docker compose -f docker-compose.yml up -d --pull never --wait --wait-timeout 420
-          curl -fsSk -o /dev/null https://localhost/accounts/login/
+          curl -fsSk -o /dev/null ${HTTPS_BASE}/accounts/login/
           # Unprivileged, monitoring without the encryption key, scheduler answered
           test "$(docker exec routerfleet awk '/^Uid:/{print $2}' /proc/1/status)" = "1000"
           docker exec routerfleet-monitoring test -s /app_secrets/monitoring_key
