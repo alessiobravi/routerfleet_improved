@@ -22,7 +22,9 @@ env:
   # already there - HTTP_PORT and HTTPS_PORT are the documented answer, so CI
   # uses them rather than a workaround of its own. Inside the containers nginx
   # still listens on 80 and 443, and rf_https.sh sends an HTTP request on to
-  # the port actually published.
+  # the port actually published. Every .env written below repeats them:
+  # migrate-database.sh reads the ports from .env, not from the environment,
+  # and it has to check the ports compose really publishes.
   HTTP_PORT: 8080
   HTTPS_PORT: 8443
   HTTP_BASE: http://localhost:8080
@@ -188,6 +190,8 @@ jobs:
         run: |
           {
             echo "SERVER_ADDRESS=localhost"
+            echo "HTTP_PORT=${HTTP_PORT}"
+            echo "HTTPS_PORT=${HTTPS_PORT}"
             echo "DEBUG_MODE=False"
             echo "TIMEZONE=Etc/UTC"
             echo "DATABASE_ENGINE=postgres"
@@ -682,6 +686,8 @@ jobs:
         run: |
           {
             echo "SERVER_ADDRESS=localhost"
+            echo "HTTP_PORT=${HTTP_PORT}"
+            echo "HTTPS_PORT=${HTTPS_PORT}"
             echo "DEBUG_MODE=False"
             echo "TIMEZONE=Etc/UTC"
             if [ "$VARIANT" = sqlite ]; then
@@ -782,6 +788,8 @@ jobs:
         run: |
           {
             echo "SERVER_ADDRESS=localhost"
+            echo "HTTP_PORT=${HTTP_PORT}"
+            echo "HTTPS_PORT=${HTTPS_PORT}"
             echo "DEBUG_MODE=False"
             echo "TIMEZONE=Etc/UTC"
             echo "DATABASE_ENGINE=postgres"
@@ -959,6 +967,8 @@ jobs:
         run: |
           {
             echo "SERVER_ADDRESS=localhost"
+            echo "HTTP_PORT=${HTTP_PORT}"
+            echo "HTTPS_PORT=${HTTPS_PORT}"
             echo "DEBUG_MODE=False"
             echo "HTTPS_REDIRECT_POLICY=always"
             echo "UPDATE_CHECK=off"
@@ -1184,6 +1194,8 @@ jobs:
           set -eu
           {
             echo "SERVER_ADDRESS=localhost"
+            echo "HTTP_PORT=${HTTP_PORT}"
+            echo "HTTPS_PORT=${HTTPS_PORT}"
             echo "DEBUG_MODE=False"
             echo "TIMEZONE=Etc/UTC"
             echo "DATABASE_ENGINE=postgres"

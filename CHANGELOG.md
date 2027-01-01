@@ -13,9 +13,9 @@ with their tags and images. Use `:latest`.
 A release that changes how backup rows are written, or the database columns
 the Zabbix kit reads, says so under **Monitoring**.
 
-## [0.52.7] - 2027-01-01
+## [0.52.8] - 2027-01-01
 
-Includes 0.52.6, which was not released on its own.
+Includes 0.52.6 and 0.52.7, which were not released on their own.
 
 ### Security
 - **cbor2 6.4.0** closes two advisories in the decoder. A value carrying nested
@@ -66,11 +66,13 @@ Includes 0.52.6, which was not released on its own.
 
 ### Fixed
 - **The release itself could not be built** while another program on the build
-  machine held port 443: three stack checks stopped there over 0.52.6 and
-  0.52.5. The checks now publish the stack on ports 8080 and 8443, the way an
-  installation does where a web server is already on the usual ones. Inside the
+  machine held port 443: four stack checks stopped there over 0.52.5 and
+  0.52.6. The checks now publish the stack on ports 8080 and 8443, the way an
+  installation does where a web server is already on the usual ones, and the
+  `.env` they write carries both - `migrate-database.sh` reads the ports from
+  there, and it has to check the ports that are really published. Inside the
   containers nginx still listens on 80 and 443, and an HTTP request is still
-  sent on to the port actually published - rendered by the same `rf_https.sh`
+  sent on to the port actually published, rendered by the same `rf_https.sh`
   as always. Nothing about an installation changes.
 
 ## [0.52.5] - 2026-12-23
